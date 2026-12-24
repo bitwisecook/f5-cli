@@ -347,7 +347,12 @@ device lb-old -labels {archive backup/lb-old.ucs}
 Several files are one configuration, as before. Each device is one of its own,
 so the answer has a part for each, with its name. If one device of an estate
 does not answer, the command names it in a warning and in the answer, and
-continues with the others. With `--strict`, `query` then ends with exit code 2.
+continues with the others. The last warning says how many devices are missing.
+With `--strict`, `query` then ends with exit code 2.
+
+A read of a device leaves out the objects that BIG-IP supplies, such as
+`/Common/tcp`, because a saved configuration does too. `explain` shows the name
+of such a profile as "supplied by BIG-IP".
 
 ### Logins
 
@@ -363,6 +368,11 @@ order:
 A command that reads a configuration checks the certificate and the host key of
 the device. `--insecure` accepts one that cannot be verified. `fetch` and `pull`
 check the certificate only with `--insecure false`.
+
+A device refuses an SCF export while its db variable `security.configexport` is
+`false`, which is the default of BIG-IP 21.1. `fetch --format ucs` with
+`--passphrase-env` works on such a device. It also writes `config.scf`, as clear
+text that only your account can read.
 
 [`examples/read-an-estate.sh`](../examples/read-an-estate.sh) goes through an
 estate step by step. It uses a saved configuration, so it runs without a device.

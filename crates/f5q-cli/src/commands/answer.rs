@@ -30,6 +30,21 @@ pub(crate) enum Form {
     Text(&'static str),
 }
 
+/// Names each device that is not in the answer, and ends with one line that a
+/// reader cannot take for a complete answer.
+pub(crate) fn warn_of_missing<'a>(faults: impl IntoIterator<Item = (&'a String, &'a String)>) {
+    let mut count = 0;
+    for (uri, why) in faults {
+        count += 1;
+        eprintln!("warning: {uri} is not in the answer: {why}");
+    }
+    match count {
+        0 => {}
+        1 => eprintln!("warning: the answer is not complete: 1 device is missing"),
+        _ => eprintln!("warning: the answer is not complete: {count} devices are missing"),
+    }
+}
+
 /// Runs a command on each configuration of the inputs. The exit code is the
 /// lowest one, so a search succeeds when one device has a match.
 pub(crate) fn answer_each(
@@ -60,9 +75,7 @@ pub(crate) fn answer_each(
         code = code.min(answer.code);
         answers.push((configuration.uri(), answer.text));
     }
-    for (uri, why) in &faults {
-        eprintln!("warning: {uri} is not in the answer: {why}");
-    }
+    warn_of_missing(faults.iter().map(|(uri, why)| (uri, why)));
     if answers.is_empty() {
         anyhow::bail!("no input gives an answer");
     }
@@ -112,9 +125,7 @@ pub(crate) fn read_all(input: &str, sources: &SourceArgs) -> Result<Vec<(String,
         return read_one(input, sources).map(|one| vec![one]);
     }
     let all = configurations(&[input.to_owned()], &sources.to_options())?;
-    for (uri, why) in &all.faults {
-        eprintln!("warning: {uri} is not in the answer: {why}");
-    }
+    warn_of_missing(all.faults.iter().map(|(uri, why)| (uri, why)));
     let loaded = all.found.into_iter().flat_map(|one| one.loaded);
     Ok(loaded.map(|one| (one.uri, one.source)).collect())
 }

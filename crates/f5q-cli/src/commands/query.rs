@@ -931,9 +931,7 @@ pub fn run_query_verb(
             return Ok(2);
         }
     };
-    for (uri, why) in &devices.faults {
-        eprintln!("warning: {uri} is not in the answer: {why}");
-    }
+    super::answer::warn_of_missing(&devices.faults);
 
     if result.has_mutation {
         if path_for_uri.iter().any(|(_, path)| is_remote(path)) {

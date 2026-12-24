@@ -7,7 +7,10 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use f5q_fixture::{CHECKOUT, CHECKOUT_REST, PASSWORD, USER, checkout_ucs, closed_port, https, ssh};
+use f5q_fixture::{
+    CHECKOUT, CHECKOUT_REST, PASSPHRASE, PASSWORD, USER, checkout_ucs, closed_port, encrypted_ucs,
+    https, ssh,
+};
 use serde_json::Value;
 
 struct Estate {
@@ -195,6 +198,8 @@ fn a_device_that_does_not_answer_is_named() {
         "{}",
         run.stderr
     );
+    let last = "warning: the answer is not complete: 1 device is missing\n";
+    assert!(run.stderr.ends_with(last), "{}", run.stderr);
     let answers = estate.json(&["stats", "--json", "estate:shops.tcl"]);
     assert!(answers[3]["error"].is_string(), "{answers}");
 }
@@ -321,5 +326,60 @@ fn the_estate_example_reads_a_saved_configuration() {
         "[ltm_rule] /Shop/route",
     ] {
         assert!(text.contains(expected), "{expected}: {text}");
+    }
+}
+
+#[test]
+fn a_supplied_profile_is_not_reported_as_missing() {
+    let estate = Estate::start("supplied", "");
+    for input in [
+        "bigip.conf",
+        "estate:shops.tcl#lb-a",
+        "estate:shops.tcl#lb-b",
+    ] {
+        let run = estate.run(&["explain", "virtual", "/Shop/checkout", input]);
+        assert!(
+            run.stdout.contains("/Common/tcp (supplied by BIG-IP)"),
+            "{input}: {}",
+            run.stdout
+        );
+    }
+    let text = "ltm virtual /Shop/a {\n    profiles {\n        /Shop/gone { }\n    }\n}\n";
+    std::fs::write(estate.directory.join("gone.conf"), text).unwrap();
+    let run = estate.run(&["explain", "virtual", "/Shop/a", "gone.conf"]);
+    assert!(
+        run.stdout.contains("/Shop/gone (unresolved)"),
+        "{}",
+        run.stdout
+    );
+}
+
+/// The passphrase comes from the variable that the user names, and without one
+/// the command names the default variable.
+#[test]
+fn an_encrypted_archive_needs_its_passphrase() {
+    let estate = Estate::start("encrypted", "device lb-e -labels {archive secret.ucs}\n");
+    std::fs::write(estate.directory.join("secret.ucs"), encrypted_ucs()).unwrap();
+    let run = |variable: Option<&str>, input: &str| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_f5-query"));
+        command.args(["stats", input, "--no-passphrase-prompt"]);
+        if let Some(variable) = variable {
+            command.args(["--passphrase-env", variable]);
+        }
+        command
+            .current_dir(&estate.directory)
+            .env_remove("F5_UCS_PASSPHRASE")
+            .env("SHOP_PASSPHRASE", PASSPHRASE)
+            .output()
+            .unwrap()
+    };
+    for input in ["secret.ucs", "estate:shops.tcl#lb-e"] {
+        let output = run(Some("SHOP_PASSPHRASE"), input);
+        assert!(output.status.success(), "{input}: {output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("objects: "));
+        let output = run(None, input);
+        assert!(!output.status.success(), "{input}");
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(error.contains("F5_UCS_PASSPHRASE"), "{input}: {error}");
     }
 }

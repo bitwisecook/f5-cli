@@ -37,9 +37,7 @@ pub fn run_explain_flow(
         .collect();
     let all = f5q_source::configuration::configurations(&inputs, &sources.to_options())
         .map_err(anyhow::Error::msg)?;
-    for (uri, why) in &all.faults {
-        eprintln!("warning: {uri} is not in the answer: {why}");
-    }
+    super::answer::warn_of_missing(all.faults.iter().map(|(uri, why)| (uri, why)));
     let loaded = all.found.into_iter().flat_map(|one| one.loaded);
     let configs: Vec<BigipConfig> = loaded.map(|one| one.config).collect();
 

@@ -45,9 +45,7 @@ pub fn run_validate(
             return Ok(2);
         }
     };
-    for (uri, why) in &all.faults {
-        eprintln!("warning: {uri} is not in the answer: {why}");
-    }
+    super::answer::warn_of_missing(all.faults.iter().map(|(uri, why)| (uri, why)));
     let loaded: Vec<_> = all.found.into_iter().flat_map(|one| one.loaded).collect();
 
     let texts: Vec<(String, &str)> = loaded

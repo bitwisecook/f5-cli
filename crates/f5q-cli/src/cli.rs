@@ -40,6 +40,10 @@ A configuration to read is one of:
   estate:FILE                  every device and archive of an estate definition
   estate:FILE#NAME             one of them
 
+A read of a device leaves out the objects that BIG-IP supplies, as a saved
+configuration does. A device that cannot be read is not in the answer, and a
+warning says so.
+
 F5_USER and F5_PASSWORD, or ~/.config/f5/hosts.toml, give the login.";
 
 /// Output-format flag shared by config-producing verbs.
@@ -657,7 +661,9 @@ pub enum Command {
         /// Transport: REST, SSH, or auto-fallback (default).
         #[arg(long, default_value = "auto", value_parser = ["auto", "rest", "ssh"])]
         transport: String,
-        /// What to download (default: scf).
+        /// What to download (default: scf).  A BIG-IP whose db variable security.configexport is
+        /// false, which is the default of 21.1, refuses an SCF.  For such a device, use ucs with
+        /// --passphrase-env.  That also writes config.scf, as clear text that only you can read.
         #[arg(long = "format", default_value = "scf", value_parser = ["scf", "ucs", "both"], value_name = "FORMAT")]
         fmt: String,
         /// Encrypt the UCS with the passphrase in this environment variable. Only for --format ucs.

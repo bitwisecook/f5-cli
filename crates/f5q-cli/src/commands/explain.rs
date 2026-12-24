@@ -5,9 +5,12 @@
 
 use std::path::Path;
 
-use bigip_explain::config::{ExplainKind, compute_explain, format_text, full_path_of};
+use bigip_explain::config::{
+    ExplainKind, ExplainReport, compute_explain, format_text, full_path_of,
+};
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, write_text_output};
+use tcl_registry::base_objects::base_object_identities;
 
 use super::answer::{Answer, Form, answer_each};
 
@@ -23,6 +26,35 @@ struct ExplainJson {
     kind: String,
     found: bool,
     sections: Vec<SectionJson>,
+}
+
+/// Whether the name is one that BIG-IP supplies. A saved configuration leaves
+/// such an object out, and a live read does too.
+fn is_supplied(section: &str, path: &str) -> bool {
+    let family = match section {
+        "profiles" => "profile ",
+        "persistence" => "persistence ",
+        _ => return false,
+    };
+    let leaf = path.strip_prefix("/Common/").unwrap_or(path);
+    base_object_identities().any(|(module, kind, name)| {
+        module == "ltm"
+            && kind.starts_with(family)
+            && name.strip_prefix("/Common/").unwrap_or(name) == leaf
+    })
+}
+
+/// Tells a supplied object from one that is really missing.
+fn name_supplied(report: &mut ExplainReport) {
+    for (section, lines) in &mut report.sections {
+        for line in lines {
+            if let Some(path) = line.strip_suffix(" (unresolved)")
+                && is_supplied(section, path)
+            {
+                *line = format!("{path} (supplied by BIG-IP)");
+            }
+        }
+    }
 }
 
 /// `f5 explain`.
@@ -57,6 +89,7 @@ pub fn run_explain(
                 break;
             }
         }
+        name_supplied(&mut report);
 
         let rendered = if json {
             let payload = ExplainJson {
