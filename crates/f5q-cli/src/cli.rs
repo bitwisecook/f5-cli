@@ -214,6 +214,9 @@ pub enum Command {
     },
 
     /// Convert a local UCS archive to an SCF text file.
+    ///
+    /// The output is a configuration to load, so it keeps each secret of a file. Use redact
+    /// before you share it.
     #[command(visible_alias = "ucs2scf")]
     Extract {
         /// UCS archive path.
@@ -245,6 +248,9 @@ pub enum Command {
     },
 
     /// Split an SCF into per-partition files under a directory.
+    ///
+    /// The output is a configuration to load, so it keeps each secret of a file. Use redact
+    /// before you share it.
     Split {
         input: PathBuf,
         /// Output directory.
@@ -256,6 +262,9 @@ pub enum Command {
     },
 
     /// Concatenate split per-partition SCFs into a single bigip.conf.
+    ///
+    /// The output is a configuration to load, so it keeps each secret of a file. Use redact
+    /// before you share it.
     Merge {
         /// Per-partition `.conf` files (or one directory).
         #[arg(required = true, value_name = "PATH")]
@@ -267,6 +276,9 @@ pub enum Command {
     },
 
     /// Rename a BIG-IP object full-path and update every reference.
+    ///
+    /// The output is a configuration to load, so it keeps each secret of a file. Use redact
+    /// before you share it.
     // The `old` / `new` help strings are clap-visible plain text (no Markdown
     // backticks).
     #[allow(clippy::doc_markdown)]
@@ -351,6 +363,9 @@ pub enum Command {
     },
 
     /// Emit a tmsh script that creates every object in the input config.
+    ///
+    /// The output is a configuration to load, so it keeps each secret of a file. Use redact
+    /// before you share it.
     #[command(visible_alias = "scf2tmsh")]
     Tmsh {
         /// bigip.conf / SCF file (`-` for stdin).
@@ -369,6 +384,9 @@ pub enum Command {
     },
 
     /// Convert between UCS / SCF / AS3 declaration formats.
+    ///
+    /// The output is a configuration to load, so it keeps each secret of a file. Use redact
+    /// before you share it.
     Convert {
         /// Conversion to perform.
         #[arg(value_parser = ["ucs2scf", "scf2as3"])]
