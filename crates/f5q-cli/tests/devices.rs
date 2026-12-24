@@ -427,6 +427,20 @@ fn a_redacted_file_has_no_secret() {
 }
 
 #[test]
+fn a_diff_says_that_it_does_not_compare_every_setting() {
+    let estate = Estate::start("note", "");
+    for (name, address) in [("a.conf", "192.0.2.1/24"), ("b.conf", "192.0.2.9/24")] {
+        let text = format!("net self /Common/s {{\n    address {address}\n}}\n");
+        std::fs::write(estate.directory.join(name), text).unwrap();
+    }
+    let run = estate.run(&["diff", "a.conf", "b.conf"]);
+    assert!(run.stdout.contains("does not compare every setting"));
+    let json = estate.json(&["diff", "--json", "a.conf", "b.conf"]);
+    let note = json["note"].as_str().unwrap();
+    assert!(note.contains("does not compare every setting"));
+}
+
+#[test]
 fn a_diff_names_a_different_secret_without_its_value() {
     let estate = Estate::start("secret", "");
     let text = |password: &str| {
@@ -439,7 +453,7 @@ fn a_diff_names_a_different_secret_without_its_value() {
     for (name, password) in [
         ("a.conf", "marked-1"),
         ("b.conf", "marked-2"),
-        ("c.conf", "<clear>"),
+        ("c.conf", "<REDACTED>"),
     ] {
         std::fs::write(estate.directory.join(name), text(password)).unwrap();
     }
@@ -506,6 +520,11 @@ fn a_device_is_the_same_as_its_own_file() {
         "name": "n", "partition": "Shop", "fullPath": "/Shop/n",
         "defaultsFrom": "/Common/http", "destination": "*:*", "password": "$M$aa$marked",
     }]);
+    replies["ltm/persistence/universal"] = serde_json::json!([]);
+    replies["ltm/profile/tcp"] = serde_json::json!([{
+        "name": "s3-tcp", "partition": "Common", "fullPath": "/Common/s3-tcp",
+        "defaultsFrom": "/Common/tcp",
+    }]);
     let device = https::Endpoint::start(&replies.to_string());
     let estate = Estate::start(
         "own",
@@ -533,6 +552,7 @@ fn a_device_is_the_same_as_its_own_file() {
         assert!(!run.stdout.contains("/Shop/m"), "{}", run.stdout);
         assert!(!run.stdout.contains("/Shop/n"), "{}", run.stdout);
         assert!(!run.stdout.contains("] Shop"), "{}", run.stdout);
+        assert!(!run.stdout.contains("s3-tcp"), "{}", run.stdout);
         assert!(
             run.stderr.contains("cannot compare these secrets"),
             "{}",
@@ -546,6 +566,9 @@ fn a_device_is_the_same_as_its_own_file() {
         assert!(run.stderr.contains("auth partition"), "{}", run.stderr);
         assert!(![run.stdout, run.stderr].concat().contains("marked"));
     }
+    let run = estate.run(&["cleanup", "--no-keep-common", "estate:shops.tcl#lb-m"]);
+    assert!(run.stdout.contains("/Shop/m"), "{}", run.stderr);
+    assert!(!run.stdout.contains("s3-tcp"), "{}", run.stdout);
     std::fs::write(estate.directory.join("more.conf"), text(&monitor("gone"))).unwrap();
     let run = estate.run(&["diff", "more.conf", "estate:shops.tcl#lb-m"]);
     assert!(

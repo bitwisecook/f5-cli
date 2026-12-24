@@ -1,3 +1,4 @@
 diff: +1 added, -1 removed, ~0 modified
 + [pool] /Common/p1
 - [node] /Common/n1
+Note: diff does not compare every setting of an object. A change of another setting, such as a timeout of a profile or the address of a self IP, is not shown.

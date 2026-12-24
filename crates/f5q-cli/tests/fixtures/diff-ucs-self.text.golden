@@ -1,1 +1,2 @@
 diff: +0 added, -0 removed, ~0 modified
+Note: diff does not compare every setting of an object. A change of another setting, such as a timeout of a profile or the address of a self IP, is not shown.
