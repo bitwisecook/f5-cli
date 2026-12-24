@@ -383,3 +383,25 @@ fn an_encrypted_archive_needs_its_passphrase() {
         assert!(error.contains("F5_UCS_PASSPHRASE"), "{input}: {error}");
     }
 }
+
+#[test]
+fn cleanup_keeps_settings_and_the_records_of_the_control_sdk() {
+    let estate = Estate::start("cleanup", "");
+    let text = "ltm data-group internal /Shop/bigip_gen_shop { type string }\n\
+                ltm data-group internal /Shop/bigip_fence_shop { type string }\n\
+                ltm data-group internal /Shop/unused { type string }\n\
+                ltm persistence global-settings { }\n\
+                ltm default-node-monitor { rule none }\n";
+    std::fs::write(estate.directory.join("records.conf"), text).unwrap();
+    let run = estate.run(&["cleanup", "records.conf"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(run.stdout.contains("/Shop/unused"), "{}", run.stdout);
+    for kept in [
+        "bigip_gen_",
+        "bigip_fence_",
+        "global-settings",
+        "default-node-monitor",
+    ] {
+        assert!(!run.stdout.contains(kept), "{kept}: {}", run.stdout);
+    }
+}
