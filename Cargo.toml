@@ -26,8 +26,9 @@ module_name_repetitions = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 
-# tcl-lsp.rev pins tcl-lsp, and tcl-lsp pins the BIG-IP repositories. Every crate
-# comes from that one set of checkouts.
+# tcl-lsp.rev pins tcl-lsp, and tcl-lsp pins the BIG-IP repositories. A NAME.rev
+# file here replaces the pin of tcl-lsp for that repository. Every crate comes
+# from that one set of checkouts.
 [workspace.dependencies]
 bigip-conf = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-rs/crates/bigip-conf" }
 bigip-conf-tree = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree" }
@@ -38,7 +39,9 @@ bigip-adaptor = { path = ".deps/tcl-lsp/rust/.deps/bigip-control-rs/crates/adapt
 bigip-control = { path = ".deps/tcl-lsp/rust/.deps/bigip-control-rs/crates/control" }
 bigip-control-protocol = { path = ".deps/tcl-lsp/rust/.deps/bigip-control-rs/bindings/protocol" }
 bigip-explain = { path = ".deps/tcl-lsp/rust/.deps/bigip-irule-testing/crates/bigip-explain" }
+f5q-fixture = { path = ".deps/tcl-lsp/rust/.deps/f5q-rs/crates/f5q-fixture" }
 f5q-query = { path = ".deps/tcl-lsp/rust/.deps/f5q-rs/crates/f5q-query" }
+f5q-source = { path = ".deps/tcl-lsp/rust/.deps/f5q-rs/crates/f5q-source" }
 tcl-cli-support = { path = ".deps/tcl-lsp/rust/tcl-cli-support" }
 tcl-core-types = { path = ".deps/tcl-lsp/rust/tcl-core-types" }
 tcl-dialect = { path = ".deps/tcl-lsp/rust/tcl-dialect" }

@@ -9,6 +9,8 @@ The adaptor of the control SDK reads every source into a view, and the projectio
 | SCF or `bigip.conf`, file or stdin | `query` | Yes | `text.json` |
 | UCS or QKView, file or stdin | `query` | Yes, with the same answers as the SCF. A QKView does not give the mask of an IPv6 virtual server | `text.json`, `an_archive_and_a_device_give_the_same_projection` |
 | Encrypted UCS | `query` with `F5_UCS_PASSPHRASE` | Yes | `an_encrypted_ucs_answers_like_the_plain_one` |
+| Device over REST and tmsh | `query` with `bigip://HOST` | Yes. tmsh gives what REST does not. | `a_device_with_two_carriers_answers_over_tmsh_if_rest_is_down` |
+| Estate of devices and archives | `query` with `estate:FILE` or `estate:FILE#NAME` | Yes, with an answer for each. See [Estates](#estates). | `an_estate_gives_the_answer_of_each_device_and_archive` |
 | Device over REST | `query` with `rest://HOST` | Yes. See [Devices](#devices). | `device.json` |
 | Device over tmsh and SSH | `query` with `tmsh://HOST` | Yes. See [Devices](#devices). | `device.json` |
 | tmsh, whole configuration over SSH | `fetch --transport ssh`, then `query` | Yes, with the same answers as the SCF, for each `--format` | `text.json` |
@@ -68,13 +70,24 @@ f5 query '.ltm.virtual[] | tsv(.name, .pool.name)' rest://admin@bigip.example
 f5 query '.ltm.pool[] | .members[].name' tmsh://admin@bigip.example:22
 ```
 
-`F5_USER` and `F5_PASSWORD` work as they do for `fetch`. An address with a password is refused, because other users of the computer can see the command line. REST checks the certificate of the device unless `--insecure` is given. `fetch`, `pull` and `profile` do not check it by default. The SSH user must be able to run `tmsh`.
+`F5_USER` and `F5_PASSWORD` work as they do for `fetch`. An address with a password is refused, because other users of the computer can see the command line. REST checks the certificate of the device unless `--insecure` is given. `fetch` and `pull` check it only with `--insecure false`. The SSH user must be able to run `tmsh`.
 
 - **Kinds.** F5Q reads only the kinds that the query looks at. `refs`, `referenced_by` and the other graph functions need every projected kind. For such queries use `fetch --transport ssh` and query the file.
 - **Edits.** A device is read-only. An assignment or `--in-place` ends with exit 2 before a change is sent.
 - **What is missing.** A kind that the device does not have gives an empty container and a warning. A field that the view holds without its structure gives a warning that names it.
 - **Repeated definitions.** BIG-IP merges two definitions of one object in a file. F5Q does not do that yet: it uses the values of the first one and gives a warning. The links of all of them count, so `cleanup` keeps what a later definition uses.
 - **Defaults.** A value that equals the default in the catalogue is left out, so `select(.monitor == "")` works as it does on text. REST also states values for which the catalogue has no default. A query sees those. See [Field states](#field-states).
+
+### Estates
+
+`f5q-source`, a library of f5q-rs, opens every input for this command and for bigip-report. An estate is the text form of `bigip_control::estate::Estate`, and its labels tell how to reach a device. The [manual](../../manual.md#inputs-inputs) has the format.
+
+- **One answer for each.** Links do not go from one device to another. Files that are given together are still one configuration.
+- **A device that cannot be read.** A warning names it. JSON has `uri` and `error` for it, and text has a comment. The exit code is 0, and 2 with `--strict`. If only one device was asked for, its failure is an error.
+- **The other commands.** Each command that reads a configuration takes the same inputs. `tests/devices.rs` compares its answer for a REST device, a tmsh device and an archive with the one for the saved configuration.
+- **Commands for one device.** `fetch`, `pull`, `tmsh-read` and `profile` take the address, the account and the ports from `--host estate:FILE#NAME`.
+
+`fetch`, `pull --json`, `tmsh-read` and `profile replay --since` still name a driver or a transport, because the adaptor has no call yet for what they read.
 
 ### Queries that walk the links
 

@@ -72,3 +72,9 @@ fetch_pinned_dependency() (
 fetch_pinned_dependency tcl-lsp "$root/.deps/tcl-lsp"
 # tcl-lsp-core builds with the BIG-IP repositories that tcl-lsp pins.
 bash "$root/.deps/tcl-lsp/scripts/dev/sync-bigip-control-rs.sh"
+# A pin of this repository replaces the one of tcl-lsp in the same checkout, so
+# that the build still has one version of each crate.
+for pin in "$root"/*.rev; do
+    name=$(basename "$pin" .rev)
+    [[ "$name" == tcl-lsp ]] || fetch_pinned_dependency "$name" "$root/.deps/tcl-lsp/rust/.deps/$name"
+done

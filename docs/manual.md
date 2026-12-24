@@ -26,6 +26,7 @@ generated content can't carry; per-function prose lives in
 | Probes (`tls_handshake`, `ping`, `dns`, …) | [Network probes](#network-probes-network-probes) |
 | Cert audit shape | [X.509 cert dict shape](#x509-cert-dict-shape-x509-cert-dict-shape) |
 | Reason taxonomy on failed probes | [Reason taxonomy](#reason-taxonomy-reason-taxonomy) |
+| Files, archives, live devices and estates | [Inputs](#inputs-inputs) |
 | Read-from-file inputs (JSON, JSONL, CSV, f5log) | [External inputs](#external-inputs-external-inputs) |
 | TLS / monitor F5 KB articles | [F5 KB cross-reference](#f5-kb-cross-reference-f5-kb-cross-reference) |
 | Output formats (raw / paths / json / scf / tmsh) | [Output modes](#output-modes-output-modes) |
@@ -286,6 +287,85 @@ SHA-256 hash (BIG-IP's TMSH surface).
   path is not implemented (see
   [Network probes](#network-probes-network-probes)).  Use
   `tls_handshake` for a live peer certificate.
+
+## Inputs {#inputs}
+
+`query` and every other command that reads a configuration take these inputs:
+
+| Input | What it is |
+|---|---|
+| `FILE` | `bigip.conf`, an SCF, a UCS or a QKView |
+| `-` | Configuration text on stdin |
+| `bigip://[USER@]HOST[:PORT]` | A live device. The adaptor uses iControl REST, and tmsh over SSH for what REST does not give |
+| `rest://...`, `tmsh://...` | A live device over only one of them |
+| `estate:FILE` | Every device and archive of an estate definition |
+| `estate:FILE#NAME` | One device or archive of the definition |
+
+The commands are `query`, `stats`, `grep`, `graph`, `cleanup`, `explain`,
+`explain-flow`, `diff`, `validate`, `convert scf2as3`, `tmsh`, `redact`,
+`split`, `enrich-pcapng`, `enrich-wireshark` and the `irule` commands. `diff`,
+`convert`, `tmsh`, `redact` and `split` read one configuration for each input,
+so an estate of several devices needs `#NAME`. `extract` and
+`convert ucs2scf` read a UCS file.
+
+`fetch`, `pull`, `tmsh-read` and `profile` log in to one device. Their `--host`
+takes an address, or `estate:FILE#NAME`.
+
+A device is read-only. No command changes its configuration, and `push` prints
+only what it would send.
+
+### An estate definition
+
+The definition is the text form of an estate in the control SDK:
+
+```tcl
+# The definition holds names and addresses, and never a password.
+estate shops
+
+# The labels of a site apply to each of its devices.
+site london -labels {user reader} {
+    # The commands read this device with iControl REST, and with tmsh for what
+    # REST does not give.
+    device lb-a -address 192.0.2.1
+
+    # This device answers only on SSH, on a port that is not 22.
+    device lb-b -address 192.0.2.2 -labels {connect tmsh ssh-port 2222}
+}
+
+# This entry is a saved configuration. The path starts at the directory of this
+# file.
+device lb-old -labels {archive backup/lb-old.ucs}
+```
+
+| Label | Meaning |
+|---|---|
+| `connect` | `rest`, `tmsh`, or both in the order to use. The default is `rest tmsh` |
+| `user` | The name of the account |
+| `port`, `ssh-port` | The port of iControl REST and of SSH |
+| `archive` | The path of a saved configuration, in place of a device |
+
+Several files are one configuration, as before. Each device is one of its own,
+so the answer has a part for each, with its name. If one device of an estate
+does not answer, the command names it in a warning and in the answer, and
+continues with the others. With `--strict`, `query` then ends with exit code 2.
+
+### Logins
+
+An address with a password is refused, because other users of the computer can
+see the command line. The commands take the login from these places, in this
+order:
+
+1. The address, the options or the estate definition, for the account.
+2. `F5_USER` and `F5_PASSWORD`.
+3. `~/.config/f5/hosts.toml`.
+4. A prompt, unless `--no-prompt` is there.
+
+A command that reads a configuration checks the certificate and the host key of
+the device. `--insecure` accepts one that cannot be verified. `fetch` and `pull`
+check the certificate only with `--insecure false`.
+
+[`examples/read-an-estate.sh`](../examples/read-an-estate.sh) goes through an
+estate step by step. It uses a saved configuration, so it runs without a device.
 
 ## External inputs {#external-inputs}
 
