@@ -68,6 +68,10 @@ pub fn run_cleanup(
 /// Whether an object of this kind can use one that a cleanup deletes. A kind
 /// that the registry does not know can.
 fn can_use(kind: &str) -> bool {
+    // The registry does not have it. It names a report and a user.
+    if kind == "apm report default-report" {
+        return false;
+    }
     let Some(kind) = registry_kind(&Kind::new(kind)) else {
         return true;
     };
@@ -76,20 +80,32 @@ fn can_use(kind: &str) -> bool {
         .any(|target| target.starts_with("ltm_") || target.starts_with("gtm_"))
 }
 
-/// Refuses a device of which something that can use a candidate was not read.
+/// Refuses a device of which something that can use a candidate was not read,
+/// and warns of the rest.
 fn check_complete(configuration: &f5q_source::configuration::Configuration) -> anyhow::Result<()> {
-    let unread = configuration.unread.iter();
-    let kinds: Vec<_> = unread.filter(|kind| can_use(kind)).collect();
+    // An entry of `left_out` is a kind of which no field was read, or a kind and
+    // a field. The registry says nothing about such a field, so it can name an
+    // object, except for a description.
+    let is_kind = |entry: &str| registry_kind(&Kind::new(entry)).is_some() || !can_use(entry);
+    let (whole, fields): (Vec<_>, Vec<_>) = configuration
+        .left_out
+        .iter()
+        .filter(|entry| !entry.ends_with(" description"))
+        .partition(|entry| is_kind(entry));
+    let unread = configuration.unread.iter().chain(whole);
+    let (kinds, harmless): (Vec<_>, Vec<_>) = unread.partition(|kind| can_use(kind));
     if !kinds.is_empty() {
         anyhow::bail!("cannot tell what is unused, because these kinds were not read: {kinds:?}");
     }
-    // A description names no object.
-    let left_out = configuration.left_out.iter();
-    let fields: Vec<_> = left_out
-        .filter(|field| !field.ends_with(" description"))
-        .collect();
     if !fields.is_empty() {
         anyhow::bail!("cannot tell what is unused, because these fields were not read: {fields:?}");
+    }
+    if !harmless.is_empty() {
+        eprintln!(
+            "warning: {}: not read, but no object of these kinds uses one that a cleanup deletes: \
+             {harmless:?}",
+            configuration.uri()
+        );
     }
     Ok(())
 }
@@ -107,8 +123,21 @@ mod tests {
                 left_out: vec![field.to_owned()],
             })
         };
-        assert!(check("ltm virtual description").is_ok());
-        let problem = check("ltm virtual new-rule").unwrap_err().to_string();
-        assert!(problem.contains("ltm virtual new-rule"), "{problem}");
+        for harmless in [
+            "ltm virtual description",
+            "apm report default-report",
+            "auth password-policy",
+            "ltm persistence global-settings",
+            "sys dns",
+            "sys global-settings",
+            "sys ntp",
+            "sys snmp",
+        ] {
+            assert!(check(harmless).is_ok(), "{harmless}");
+        }
+        for needed in ["ltm virtual", "ltm virtual new-rule", "sys dns new-rule"] {
+            let problem = check(needed).unwrap_err().to_string();
+            assert!(problem.contains(needed), "{problem}");
+        }
     }
 }

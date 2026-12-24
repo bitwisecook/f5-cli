@@ -16,7 +16,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 
 use bigip_conf::canonical::Canon;
-use bigip_conf::hide::secrets_in_block;
+use bigip_conf::hide::{HIDDEN, secrets_in_block};
+use bigip_conf::model::BigipGenericObject;
 use bigip_conf::parser::{BigipConfig, parse_bigip_conf};
 use serde::Serialize;
 use serde_json::Value;
@@ -84,47 +85,125 @@ type Secrets = BTreeMap<(&'static str, String, String), ObjectSecrets>;
 
 fn read_secrets(cfg: &BigipConfig) -> Secrets {
     let mut all = Secrets::new();
-    for (_key, object) in &cfg.generic_objects {
-        let family = object.object_type.split(' ').next().unwrap_or_default();
-        let specialised = SPECIALISED
-            .iter()
-            .find(|kind| **kind == (object.module.as_str(), family));
-        let kind = format!("{} {}", object.module, object.object_type);
+    for entry in &cfg.generic_objects {
+        let (kind, object) = (kind_of(entry), &entry.1);
         let mut secrets = ObjectSecrets::new();
         for secret in secrets_in_block(&kind, &object.body) {
             if !matches!(secret.value.as_str(), "" | "none") {
                 secrets.entry(secret.path).or_default().push(secret.value);
             }
         }
-        let label = specialised.map_or("generic", |(_, family)| *family);
-        all.insert((label, kind, object.identifier.clone()), secrets);
+        all.insert((label_of(object), kind, object.identifier.clone()), secrets);
     }
     all
 }
 
-/// The fields whose secret is not the same. A device and a redacted file hide the
-/// value, and nothing tells whether it is the same.
-fn different_secrets(before: &ObjectSecrets, after: &ObjectSecrets) -> Vec<String> {
-    let hidden = |values: Option<&Vec<String>>| {
-        values.is_some_and(|values| {
-            let mark = |value: &String| {
-                ["<clear>", "<encrypted>", "<REDACTED>"]
-                    .iter()
-                    .any(|m| value.starts_with(m))
-            };
-            values.iter().any(mark)
+/// Whether a device or a redacted file hides one of the values.
+fn is_hidden(values: Option<&Vec<String>>) -> bool {
+    values.is_some_and(|values| {
+        values.iter().any(|value| {
+            ["<clear>", "<encrypted>", HIDDEN]
+                .iter()
+                .any(|mark| value.starts_with(mark))
         })
-    };
+    })
+}
+
+/// The fields whose secret is not the same, and those that nothing can compare
+/// because one side hides the value.
+fn different_secrets(
+    before: &ObjectSecrets,
+    after: &ObjectSecrets,
+    is_live: bool,
+) -> (Vec<String>, Vec<String>) {
     let paths: BTreeSet<_> = before.keys().chain(after.keys()).collect();
     paths
         .into_iter()
-        .filter(|path| {
-            let (one, other) = (before.get(*path), after.get(*path));
-            let can_compare = one.is_none() || other.is_none() || !(hidden(one) || hidden(other));
-            can_compare && one != other
-        })
+        .filter(|path| is_live || before.get(*path) != after.get(*path))
         .cloned()
-        .collect()
+        .partition(|path| {
+            let (one, other) = (before.get(path), after.get(path));
+            let both = one.is_some() && other.is_some();
+            !is_live && !(both && (is_hidden(one) || is_hidden(other)))
+        })
+}
+
+/// One of the two configurations.
+struct Side {
+    text: String,
+    config: BigipConfig,
+    /// The kinds that a live device did not give. `None` for a file.
+    unread: Option<Vec<String>>,
+}
+
+impl Side {
+    fn read(path: &Path, sources: &crate::cli::SourceArgs) -> anyhow::Result<Self> {
+        let (source, unread) = super::answer::read_side(path, sources)?;
+        // Accept tmsh-script input as well as SCF so `tmsh create/modify` headers
+        // compare against the same objects, not `tmsh`-module generics.
+        let text = crate::commands::scf::to_scf(&source);
+        let config = parse_bigip_conf(&text, "Common");
+        Ok(Self {
+            text,
+            config,
+            unread,
+        })
+    }
+
+    /// Takes the objects out that the other side cannot have, because it is a
+    /// live device and F5Q does not read their kind. Returns these kinds.
+    fn keep_what_is_read(&mut self, other: &Self) -> BTreeSet<String> {
+        let Some(unread) = &other.unread else {
+            return BTreeSet::new();
+        };
+        let seen: HashSet<_> = other.config.generic_objects.iter().map(kind_of).collect();
+        let is_read = |kind: &str| {
+            let in_family = |family: &str| {
+                kind.strip_prefix(family)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+            };
+            seen.contains(kind)
+                || f5q_query::projection::kinds().any(in_family)
+                    && !unread.iter().any(|unread| in_family(unread))
+        };
+        let mut kinds = BTreeSet::new();
+        let mut gone = HashSet::new();
+        self.config.generic_objects.retain(|entry| {
+            let kind = kind_of(entry);
+            let keep = is_read(&kind);
+            if !keep {
+                gone.insert((label_of(&entry.1), entry.1.identifier.clone()));
+                kinds.insert(kind);
+            }
+            keep
+        });
+        self.config.objects.retain(|placed| {
+            let label = table_to_kind(placed.table_name).unwrap_or("generic");
+            !gone.contains(&(label, placed.full_path.clone()))
+        });
+        kinds
+    }
+
+    fn inventories(&self) -> Inventories {
+        let mut inventories = kind_inventories(&self.config);
+        for object in inventories.values_mut().flat_map(BTreeMap::values_mut) {
+            to_plain_text(object, &self.text);
+        }
+        inventories
+    }
+}
+
+fn kind_of((_key, object): &(String, BigipGenericObject)) -> String {
+    format!("{} {}", object.module, object.object_type)
+}
+
+/// The diff kind of an object.
+fn label_of(object: &BigipGenericObject) -> &'static str {
+    let family = object.object_type.split(' ').next().unwrap_or_default();
+    SPECIALISED
+        .iter()
+        .find(|kind| **kind == (object.module.as_str(), family))
+        .map_or("generic", |(_, family)| *family)
 }
 
 fn kind_inventories(cfg: &BigipConfig) -> Inventories {
@@ -207,8 +286,13 @@ pub fn run_diff(
     output: Option<&Path>,
     sources: &crate::cli::SourceArgs,
 ) -> anyhow::Result<u8> {
-    let (a_inv, a_secrets) = read_inventories(before_path, sources)?;
-    let (b_inv, b_secrets) = read_inventories(after_path, sources)?;
+    let mut before = Side::read(before_path, sources)?;
+    let mut after = Side::read(after_path, sources)?;
+    let mut unread_kinds = before.keep_what_is_read(&after);
+    unread_kinds.extend(after.keep_what_is_read(&before));
+    let is_live = before.unread.is_some() || after.unread.is_some();
+    let (a_inv, b_inv) = (before.inventories(), after.inventories());
+    let (a_secrets, b_secrets) = (read_secrets(&before.config), read_secrets(&after.config));
 
     let mut added: Vec<ObjectChange> = Vec::new();
     let mut removed: Vec<ObjectChange> = Vec::new();
@@ -262,29 +346,12 @@ pub fn run_diff(
             }
         }
     }
-    for (key, before) in &a_secrets {
-        let secrets = b_secrets
-            .get(key)
-            .map_or_else(Vec::new, |after| different_secrets(before, after));
-        if secrets.is_empty() {
-            continue;
-        }
-        let (kind, tmsh, path) = key;
-        let full_path = if path.is_empty() { tmsh } else { path };
-        let known = modified
-            .iter_mut()
-            .find(|change| change.kind == *kind && change.full_path == *full_path);
-        if let Some(change) = known {
-            change.secrets.extend(secrets);
-        } else {
-            modified.push(ObjectChange {
-                full_path: full_path.clone(),
-                kind: (*kind).to_owned(),
-                status: "modified",
-                fields: Vec::new(),
-                secrets,
-            });
-        }
+    add_secrets(&mut modified, &a_secrets, &b_secrets, is_live);
+    if !unread_kinds.is_empty() {
+        eprintln!(
+            "warning: not compared, because f5-query does not read these kinds from a device: {}",
+            unread_kinds.into_iter().collect::<Vec<_>>().join(", ")
+        );
     }
     modified.sort_by(|a, b| (&a.kind, &a.full_path).cmp(&(&b.kind, &b.full_path)));
 
@@ -316,34 +383,58 @@ pub fn run_diff(
     Ok(u8::from(has_changes))
 }
 
-/// Reads the objects of a configuration.
-fn read_inventories(
-    path: &Path,
-    sources: &crate::cli::SourceArgs,
-) -> anyhow::Result<(Inventories, Secrets)> {
-    let source = super::answer::read_one_path(path, sources)?;
-    // Accept tmsh-script input as well as SCF so `tmsh create/modify` headers
-    // compare against the same objects, not `tmsh`-module generics.
-    let text = crate::commands::scf::to_scf(&source);
-    let config = parse_bigip_conf(&text, "Common");
-    let mut inventories = kind_inventories(&config);
-    for object in inventories.values_mut().flat_map(BTreeMap::values_mut) {
-        offsets_to_text(object, &text);
+/// Adds the secrets that are different, and warns of those that one side hides.
+fn add_secrets(
+    modified: &mut Vec<ObjectChange>,
+    a_secrets: &Secrets,
+    b_secrets: &Secrets,
+    is_live: bool,
+) {
+    let mut hidden = Vec::new();
+    for (key, before) in a_secrets {
+        let Some(after) = b_secrets.get(key) else {
+            continue;
+        };
+        let (kind, tmsh, path) = key;
+        let full_path = if path.is_empty() { tmsh } else { path };
+        let (secrets, unknown) = different_secrets(before, after, is_live);
+        hidden.extend(unknown.iter().map(|field| format!("{full_path} {field}")));
+        if secrets.is_empty() {
+            continue;
+        }
+        let known = modified
+            .iter_mut()
+            .find(|change| change.kind == *kind && change.full_path == *full_path);
+        if let Some(change) = known {
+            change.secrets.extend(secrets);
+        } else {
+            modified.push(ObjectChange {
+                full_path: full_path.clone(),
+                kind: (*kind).to_owned(),
+                status: "modified",
+                fields: Vec::new(),
+                secrets,
+            });
+        }
     }
-    Ok((inventories, read_secrets(&config)))
+    if !hidden.is_empty() {
+        eprintln!(
+            "warning: cannot compare these secrets, because one side hides them: {}",
+            hidden.join(", ")
+        );
+    }
 }
 
 /// Puts the text in place of its position, because an object can be at another
-/// position and still be the same.
-fn offsets_to_text(value: &mut Value, text: &str) {
+/// position and still be the same. Takes the quotes of a word away, because they
+/// are not part of it.
+fn to_plain_text(value: &mut Value, text: &str) {
     match value {
-        Value::Array(items) => items
-            .iter_mut()
-            .for_each(|item| offsets_to_text(item, text)),
+        Value::Array(items) => items.iter_mut().for_each(|item| to_plain_text(item, text)),
         Value::Object(fields) => {
             for (name, field) in fields {
                 if name != "field_offsets" {
-                    offsets_to_text(field, text);
+                    to_plain_text(field, text);
                     continue;
                 }
                 let offsets = field.get_mut("m").and_then(Value::as_object_mut);
@@ -354,6 +445,14 @@ fn offsets_to_text(value: &mut Value, text: &str) {
                         *offset = found.into();
                     }
                 }
+            }
+        }
+        Value::String(word) => {
+            let inside = word
+                .strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"'));
+            if let Some(inside) = inside.filter(|inside| !inside.contains(['"', '\\'])) {
+                *word = inside.to_owned();
             }
         }
         _ => {}

@@ -9,6 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
+use f5q_source::Source;
 use f5q_source::configuration::{Configuration, configurations};
 use serde_json::{Value, json};
 
@@ -112,11 +113,37 @@ pub(crate) fn read_one(input: &str, sources: &SourceArgs) -> Result<(String, Str
     }
     let mut read = read_all(input, sources)?;
     if read.len() > 1 {
-        return Err(format!(
-            "{input}: this command reads one device. Add #NAME to choose it"
-        ));
+        return Err(more_than_one(input));
     }
     Ok(read.remove(0))
+}
+
+fn more_than_one(input: &str) -> String {
+    format!("{input}: this command reads one device. Add #NAME to choose it")
+}
+
+/// The text of one configuration, and the kinds that were not read if it comes
+/// from a live device.
+pub(crate) fn read_side(
+    input: &Path,
+    sources: &SourceArgs,
+) -> anyhow::Result<(String, Option<Vec<String>>)> {
+    let name = input.to_string_lossy();
+    if !f5q_source::is_remote(&name) {
+        return Ok((read_one_path(input, sources)?, None));
+    }
+    let mut opened =
+        f5q_source::open(&name, false, &sources.to_options()).map_err(anyhow::Error::msg)?;
+    if opened.len() > 1 {
+        anyhow::bail!(more_than_one(&name));
+    }
+    f5q_source::load_devices(&mut opened);
+    match opened.pop().map(|named| named.source) {
+        Some(Source::File(file)) => Ok((file.source, None)),
+        Some(Source::Device(device)) => Ok((device.saved_text(), Some(device.unread().to_vec()))),
+        Some(Source::Fault(why)) => anyhow::bail!(why),
+        None => anyhow::bail!("{name}: there is no device"),
+    }
 }
 
 /// The URI and text of each configuration of an input.
