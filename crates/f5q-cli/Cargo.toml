@@ -1,0 +1,60 @@
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+# SPDX-License-Identifier: MIT
+
+[package]
+name = "f5q-cli"
+publish.workspace = true
+description = "The `f5-query` BIG-IP / iRules CLI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "f5-query"
+path = "src/main.rs"
+
+[dependencies]
+tcl-dialect = { workspace = true }
+clap = { version = "4", features = ["derive", "wrap_help"] }
+clap_complete = "4"
+anyhow = "1"
+tcl-cli-support = { workspace = true }
+bigip-conf = { workspace = true, features = ["archive-input"] }
+bigip-archive = { workspace = true }
+bigip-object = { workspace = true }
+bigip-conf-tree = { workspace = true }
+bigip-adaptor = { workspace = true, features = ["ssh"] }
+bigip-control = { workspace = true, features = ["ssh"] }
+bigip-control-protocol = { workspace = true }
+f5q-query = { workspace = true }
+tcl-irules = { workspace = true }
+bigip-explain = { workspace = true }
+tcl-core-types = { workspace = true }
+tcl-lexer = { workspace = true }
+tcl-lsp-core = { workspace = true }
+tcl-registry = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+indexmap = "2"
+# UTC fetch timestamps and credential prompts.
+jiff = { version = "1", default-features = false, features = ["std"] }
+rpassword = "7"
+# `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
+# now in the shared, wasm-friendly `bigip-f5mku` crate.
+bigip-f5mku = { workspace = true }
+
+[dev-dependencies]
+base64 = "0.23"
+flate2 = "1"
+russh = "0.66.1"
+russh-sftp = "4"
+rustls = "0.23"
+tar = "0.4"
+tokio = { version = "1", features = ["rt", "net"] }
+
+[lints]
+workspace = true

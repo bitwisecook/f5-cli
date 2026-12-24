@@ -1,0 +1,62 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = [".deps"]
+
+[workspace.package]
+publish = false
+version = "2.2.8"
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+repository = "https://github.com/bitwisecook/f5-cli"
+authors = ["tcl-lsp contributors", "f5-cli contributors"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# The #1657 taskdump evidence hook is gated on cfgs set only by local evidence
+# builds (RUSTFLAGS="--cfg tokio_unstable --cfg tokio_taskdump"); declared so
+# ordinary builds do not warn on the gate.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tokio_unstable)", "cfg(tokio_taskdump)"] }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Not useful in this codebase:
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+# tcl-lsp.rev pins tcl-lsp, and tcl-lsp pins the BIG-IP repositories. Every crate
+# comes from that one set of checkouts.
+[workspace.dependencies]
+bigip-conf = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-rs/crates/bigip-conf" }
+bigip-conf-tree = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree" }
+bigip-object = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-object" }
+bigip-archive = { path = ".deps/tcl-lsp/rust/.deps/bigip-archive-rs/crates/bigip-archive" }
+bigip-f5mku = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-rs/crates/bigip-f5mku" }
+bigip-adaptor = { path = ".deps/tcl-lsp/rust/.deps/bigip-control-rs/crates/adaptor" }
+bigip-control = { path = ".deps/tcl-lsp/rust/.deps/bigip-control-rs/crates/control" }
+bigip-control-protocol = { path = ".deps/tcl-lsp/rust/.deps/bigip-control-rs/bindings/protocol" }
+bigip-explain = { path = ".deps/tcl-lsp/rust/.deps/bigip-irule-testing/crates/bigip-explain" }
+f5q-query = { path = ".deps/tcl-lsp/rust/.deps/f5q-rs/crates/f5q-query" }
+tcl-cli-support = { path = ".deps/tcl-lsp/rust/tcl-cli-support" }
+tcl-core-types = { path = ".deps/tcl-lsp/rust/tcl-core-types" }
+tcl-dialect = { path = ".deps/tcl-lsp/rust/tcl-dialect" }
+tcl-irules = { path = ".deps/tcl-lsp/rust/tcl-irules" }
+tcl-lexer = { path = ".deps/tcl-lsp/rust/tcl-lexer" }
+tcl-lsp-core = { path = ".deps/tcl-lsp/rust/tcl-lsp-core" }
+tcl-registry = { path = ".deps/tcl-lsp/rust/tcl-registry" }
+
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-bytecode = { path = ".deps/tcl-lsp/rust/tcl-bytecode" }
+tcl-cli-support = { path = ".deps/tcl-lsp/rust/tcl-cli-support" }
+tcl-cmd-core = { path = ".deps/tcl-lsp/rust/tcl-cmd-core" }
+tcl-compiler = { path = ".deps/tcl-lsp/rust/tcl-compiler" }
+tcl-core-types = { path = ".deps/tcl-lsp/rust/tcl-core-types" }
+tcl-dialect = { path = ".deps/tcl-lsp/rust/tcl-dialect" }
+tcl-irules = { path = ".deps/tcl-lsp/rust/tcl-irules" }
+tcl-lexer = { path = ".deps/tcl-lsp/rust/tcl-lexer" }
+tcl-registry = { path = ".deps/tcl-lsp/rust/tcl-registry" }
+tcl-sslictcl = { path = ".deps/tcl-lsp/rust/tcl-sslictcl" }
+tcl-syntax = { path = ".deps/tcl-lsp/rust/tcl-syntax" }
+tcl-vm = { path = ".deps/tcl-lsp/rust/tcl-vm" }
