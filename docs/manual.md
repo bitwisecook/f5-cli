@@ -319,7 +319,8 @@ only what it would send.
 `query` and `pull --json` print `<REDACTED>` in place of a secret, such as a
 password, a key or an SNMP community name. `--show-secrets` prints the value from
 a file, or from the JSON of `pull`. `diff` names a field whose secret is
-different, without a value.
+different, without a value. A live device hides its secrets, so `diff` names them
+in a warning and does not compare them.
 
 `split`, `merge`, `rename`, `tmsh`, `extract` and `convert` write a configuration
 to load, so they keep the secrets of a file. Use `redact` before you share such a

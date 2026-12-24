@@ -495,3 +495,62 @@ fn the_json_of_a_device_hides_its_secrets() {
     assert!(!hidden.contains("marked"), "{hidden}");
     assert!(run(&["--show-secrets"]).contains("marked-1"));
 }
+
+#[test]
+fn a_device_is_the_same_as_its_own_file() {
+    let mut replies: Value = serde_json::from_str(CHECKOUT_REST).unwrap();
+    replies["ltm/monitor/http"] = serde_json::json!([{
+        "name": "m", "partition": "Shop", "fullPath": "/Shop/m",
+        "defaultsFrom": "/Common/http", "destination": "*:*",
+    }, {
+        "name": "n", "partition": "Shop", "fullPath": "/Shop/n",
+        "defaultsFrom": "/Common/http", "destination": "*:*", "password": "$M$aa$marked",
+    }]);
+    let device = https::Endpoint::start(&replies.to_string());
+    let estate = Estate::start(
+        "own",
+        &format!(
+            "device lb-m -address 127.0.0.1 -labels {{user {USER} connect rest port {}}}\n",
+            device.port
+        ),
+    );
+    let monitor = |name: &str| {
+        format!(
+            "ltm monitor http /Shop/{name} {{\n    defaults-from /Common/http\n    \
+             destination *:*\n    password $M$bb$marked\n}}\n"
+        )
+    };
+    let text = |more: &str| {
+        let own = [CHECKOUT, &monitor("m"), &monitor("n"), more].concat();
+        own + "auth partition Shop {\n    description shop\n}\n"
+    };
+    std::fs::write(estate.directory.join("own.conf"), text("")).unwrap();
+    for (one, other) in [
+        ("own.conf", "estate:shops.tcl#lb-m"),
+        ("estate:shops.tcl#lb-m", "own.conf"),
+    ] {
+        let run = estate.run(&["diff", one, other]);
+        assert!(!run.stdout.contains("/Shop/m"), "{}", run.stdout);
+        assert!(!run.stdout.contains("/Shop/n"), "{}", run.stdout);
+        assert!(!run.stdout.contains("] Shop"), "{}", run.stdout);
+        assert!(
+            run.stderr.contains("cannot compare these secrets"),
+            "{}",
+            run.stderr
+        );
+        assert!(
+            run.stderr.contains("/Shop/m password, /Shop/n password"),
+            "{}",
+            run.stderr
+        );
+        assert!(run.stderr.contains("auth partition"), "{}", run.stderr);
+        assert!(![run.stdout, run.stderr].concat().contains("marked"));
+    }
+    std::fs::write(estate.directory.join("more.conf"), text(&monitor("gone"))).unwrap();
+    let run = estate.run(&["diff", "more.conf", "estate:shops.tcl#lb-m"]);
+    assert!(
+        run.stdout.contains("- [monitor] /Shop/gone"),
+        "{}",
+        run.stdout
+    );
+}
