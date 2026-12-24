@@ -7,8 +7,20 @@
 use std::path::Path;
 
 use f5q_source::diff::{Diff, Side, compare};
+use serde::Serialize;
 
 use super::answer::read_side;
+
+/// A reader must not take the answer for a full comparison.
+const NOTE: &str = "diff does not compare every setting of an object. A change of another setting, \
+                    such as a timeout of a profile or the address of a self IP, is not shown.";
+
+#[derive(Serialize)]
+struct Noted<'a> {
+    #[serde(flatten)]
+    report: &'a Diff,
+    note: &'static str,
+}
 
 /// `f5 diff` — object-aware diff between two configs.
 pub fn run_diff(
@@ -52,7 +64,10 @@ pub fn run_diff(
     }
 
     let mut rendered = if json {
-        tcl_cli_support::ensure_ascii(&serde_json::to_string_pretty(&report)?)
+        tcl_cli_support::ensure_ascii(&serde_json::to_string_pretty(&Noted {
+            report: &report,
+            note: NOTE,
+        })?)
     } else {
         format_text(&report)
     };
@@ -101,6 +116,7 @@ fn format_text(report: &Diff) -> String {
         lines.push(format!("~ [{}] {}", secret.kind, secret.full_path));
         lines.push(format!("    {}: the secret is different", secret.setting));
     }
+    lines.push(format!("Note: {NOTE}"));
     lines.join("\n")
 }
 

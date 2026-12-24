@@ -427,6 +427,20 @@ fn a_redacted_file_has_no_secret() {
 }
 
 #[test]
+fn a_diff_says_that_it_does_not_compare_every_setting() {
+    let estate = Estate::start("note", "");
+    for (name, address) in [("a.conf", "192.0.2.1/24"), ("b.conf", "192.0.2.9/24")] {
+        let text = format!("net self /Common/s {{\n    address {address}\n}}\n");
+        std::fs::write(estate.directory.join(name), text).unwrap();
+    }
+    let run = estate.run(&["diff", "a.conf", "b.conf"]);
+    assert!(run.stdout.contains("does not compare every setting"));
+    let json = estate.json(&["diff", "--json", "a.conf", "b.conf"]);
+    let note = json["note"].as_str().unwrap();
+    assert!(note.contains("does not compare every setting"));
+}
+
+#[test]
 fn a_diff_names_a_different_secret_without_its_value() {
     let estate = Estate::start("secret", "");
     let text = |password: &str| {
