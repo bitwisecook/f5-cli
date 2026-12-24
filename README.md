@@ -21,8 +21,8 @@ release's `SHA256SUMS`. Run it with `--help` for its options, or set
 platform from the [releases](https://github.com/bitwisecook/f5-cli/releases).
 
 ```sh
-f5-query query '.ltm.pool | keys' bigip.conf
-f5-query irule lint example.irule
+f5 query '.ltm.pool[].name' bigip.conf
+f5 irule lint example.irule
 ```
 
 ## Build from source
