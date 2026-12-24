@@ -1,0 +1,20 @@
+# The devices of two shops, for the script read-an-estate.sh.
+#
+# This file is an estate definition. It holds names and addresses, and never a
+# password. The commands ask for a password, or read it from F5_PASSWORD.
+estate shops
+
+# This entry is a saved configuration, and not a device. The path starts at the
+# directory of this file. A UCS archive or a QKView works in the same way.
+device lb-saved -labels {archive ../fixtures/sources/checkout.conf}
+
+# To add a live device, remove the comment characters and set the address.
+# The commands read it with iControl REST, and with tmsh for what REST does not
+# give. They need an account that can read the configuration.
+#
+# device lb-a -address 192.0.2.1 -labels {user reader}
+
+# This device answers only on SSH, on a port that is not 22. The label `connect`
+# tells the commands to use tmsh and not iControl REST.
+#
+# device lb-b -address 192.0.2.2 -labels {user reader connect tmsh ssh-port 2222}

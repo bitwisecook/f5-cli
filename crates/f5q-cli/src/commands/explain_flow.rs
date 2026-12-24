@@ -6,7 +6,8 @@
 
 use std::path::Path;
 
-use bigip_explain::flow::{ExplainFlowOptions, explain_flow};
+use bigip_conf::parser::BigipConfig;
+use bigip_explain::flow::{ExplainFlowOptions, explain_flow_in};
 use tcl_cli_support::{OutputTarget, write_text_output};
 
 /// Entry point for `f5 explain-flow`.
@@ -24,18 +25,33 @@ pub fn run_explain_flow(
     max_event_lines: usize,
     json: bool,
     output: Option<&Path>,
+    sources: &crate::cli::SourceArgs,
 ) -> anyhow::Result<u8> {
-    let report = explain_flow(
+    // Before the devices are asked for a configuration.
+    if !pcap.is_file() {
+        anyhow::bail!("not a file: {}", pcap.display());
+    }
+    let inputs: Vec<String> = paths
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    let all = f5q_source::configuration::configurations(&inputs, &sources.to_options())
+        .map_err(anyhow::Error::msg)?;
+    super::answer::warn_of_missing(all.faults.iter().map(|(uri, why)| (uri, why)));
+    let loaded = all.found.into_iter().flat_map(|one| one.loaded);
+    let configs: Vec<BigipConfig> = loaded.map(|one| one.config).collect();
+
+    let report = explain_flow_in(
         pcap,
+        &configs,
         &ExplainFlowOptions {
-            paths,
-            passphrase: crate::cli::PassphraseArgs::default().to_options(),
             tshark,
             keylog,
             tshark_filter,
             simulate,
             no_event_bodies,
             max_event_lines,
+            ..Default::default()
         },
     )
     .map_err(anyhow::Error::msg)?;

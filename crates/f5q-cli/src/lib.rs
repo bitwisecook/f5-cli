@@ -73,19 +73,24 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             after,
             json,
             output,
-        } => commands::diff::run_diff(before, after, *json, output.as_deref()),
+            sources,
+        } => commands::diff::run_diff(before, after, *json, output.as_deref(), sources),
         Command::Explain {
             kind,
             target,
             inputs,
             json,
             output,
-        } => commands::explain::run_explain(kind, target, inputs, *json, output.as_deref()),
+            sources,
+        } => {
+            commands::explain::run_explain(kind, target, inputs, *json, output.as_deref(), sources)
+        }
         Command::Split {
             input,
             output,
             format,
-        } => commands::split::run_split(input, output, format),
+            sources,
+        } => commands::split::run_split(input, output, format, sources),
         Command::Merge {
             paths,
             format,
@@ -109,22 +114,22 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             top,
             json,
             output,
-            passphrase,
-        } => commands::stats::run_stats(inputs, *top, *json, output.as_deref(), passphrase),
+            sources,
+        } => commands::stats::run_stats(inputs, *top, *json, output.as_deref(), sources),
         Command::Cleanup {
             inputs,
             keep,
             no_keep_common,
             json,
             output,
-            passphrase,
+            sources,
         } => commands::cleanup::run_cleanup(
             inputs,
             keep,
             *no_keep_common,
             *json,
             output.as_deref(),
-            passphrase,
+            sources,
         ),
         Command::Graph {
             inputs,
@@ -133,7 +138,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             reverse,
             max_depth,
             output,
-            passphrase,
+            sources,
         } => commands::graph::run_graph(
             inputs,
             format,
@@ -141,7 +146,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             *reverse,
             *max_depth,
             output.as_deref(),
-            passphrase,
+            sources,
         ),
         Command::Grep {
             pattern,
@@ -157,7 +162,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             json,
             output,
             format,
-            passphrase,
+            sources,
         } => commands::grep::run_grep(
             pattern,
             inputs,
@@ -171,7 +176,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             *json,
             &format.format,
             output.as_deref(),
-            passphrase,
+            sources,
         ),
         Command::Validate {
             inputs,
@@ -179,12 +184,14 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             severity,
             format,
             output,
+            sources,
         } => commands::validate::run_validate(
             inputs,
             category.as_deref(),
             severity.as_deref(),
             format,
             output.as_deref(),
+            sources,
         ),
         Command::Rename {
             old,
@@ -214,6 +221,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             source_cidr,
             format,
             output,
+            sources,
         } => commands::redact::run_redact(
             path,
             *keep_ips,
@@ -225,6 +233,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             source_cidr,
             format,
             output.as_deref(),
+            sources,
         ),
         Command::Unredact {
             map_file,
@@ -268,7 +277,8 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             output,
             modify,
             include,
-        } => commands::tmsh::run_tmsh(path, output.as_deref(), *modify, include),
+            sources,
+        } => commands::tmsh::run_tmsh(path, output.as_deref(), *modify, include, sources),
         Command::Convert {
             format,
             path,
@@ -276,7 +286,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             tenant,
             application,
             report,
-            passphrase,
+            sources,
         } => commands::convert::run_convert(
             format,
             path,
@@ -284,7 +294,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             tenant,
             application,
             *report,
-            passphrase,
+            sources,
         ),
         Command::RegistryDump {
             section,
@@ -323,6 +333,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             max_event_lines,
             json,
             output,
+            sources,
         } => commands::explain_flow::run_explain_flow(
             pcap,
             paths,
@@ -334,6 +345,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             *max_event_lines,
             *json,
             output.as_deref(),
+            sources,
         ),
         Command::EnrichPcapng {
             config,
@@ -342,6 +354,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             keylog,
             all,
             dry_run,
+            sources,
         } => commands::enrich_pcapng::run_enrich_pcapng(
             config,
             input,
@@ -349,12 +362,14 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             keylog.as_deref(),
             *all,
             *dry_run,
+            sources,
         ),
         Command::EnrichWireshark {
             config,
             output,
             force,
-        } => commands::enrich_wireshark::run_enrich_wireshark(config, output, *force),
+            sources,
+        } => commands::enrich_wireshark::run_enrich_wireshark(config, output, *force, sources),
         Command::Profile { command } => commands::profile::run(command),
         Command::TmshRead {
             kind,

@@ -12,15 +12,15 @@ use std::{
 
 use anyhow::{Context, bail};
 use bigip_control::{
-    Call, FieldState, ObjectRef, Problem, RetryClass, Value,
+    Call, FieldState, ObjectRef, Problem, Value,
     blocking::{Adaptor, Device, Providers},
-    driver::rest::{RestDriver, rest_name},
+    driver::rest::RestDriver,
     profile::{
-        CONNECTION_STATS_KIND, ConnectionSnapshot, RecordOrder, ReplayScope, TimingSample,
-        attribute, decode_connections, decode_timing, disassemble, replay,
+        self, ConnectionLeg, ConnectionSnapshot, RecordOrder, ReplayScope, TimingSample, attribute,
+        disassemble, replay,
     },
-    stats::rest::{RestSamples, Rule},
-    transport::{Connection, HttpRequest},
+    stats::rest::{ConnectionQuery, ConnectionTable, Endpoint, LegCounters, RestSamples, Rule},
+    transport::Connection,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -45,8 +45,12 @@ pub(crate) fn run(command: &ProfileCommand) -> anyhow::Result<u8> {
             client_server_port,
             connection,
         } => {
-            let connections = connections(&driver(connection)?, *client_server_port)?;
-            emit("connections", &connections)?;
+            let call = Call::new();
+            let query = ConnectionQuery {
+                listener_port: *client_server_port,
+            };
+            let sample = samples(&call, connection)?.connections(&call, query)?;
+            emit("connections", &snapshot(sample.table))?;
         }
         ProfileCommand::Disassemble { bytecode } => {
             let listing = disassemble(&read_profile_file(bytecode)?)
@@ -110,17 +114,14 @@ fn timing(
     source: Option<&Path>,
 ) -> anyhow::Result<()> {
     let call = Call::new();
-    if samples == 1 && source.is_none() {
-        let path = format!("/mgmt/tm/ltm/rule/{}/stats", rest_name(rule));
-        let (body, warning) = statistics(&driver(connection)?, &path)?;
-        let timing = decode_timing(&body, rule, warning)
-            .with_context(|| format!("unexpected rule timing rows for {rule}"))?;
-        return emit("timing", &json!({"timing": timing, "execution_deltas": []}));
-    }
     let key = ObjectRef::new("ltm rule", rule);
     let rule: Rule = rule.parse()?;
-    let identified = driver(connection)?.appliance_identity(&call)?;
-    let timings = RestSamples::pinned(exchange(connection)?, identified);
+    // Each sample fails if another member or another build answers.
+    let timings = self::samples(&call, connection)?;
+    if samples == 1 && source.is_none() {
+        let timing = timings.rule_timing(&call, &rule)?.timing;
+        return emit("timing", &json!({"timing": timing, "execution_deltas": []}));
+    }
     let device = device(connection)?;
     let source = source.map(read_profile_file).transpose()?;
     let mut previous: Option<(Instant, TimingSample)> = None;
@@ -128,20 +129,23 @@ fn timing(
         if index != 0 {
             std::thread::sleep(Duration::from_secs(5));
         }
+        // The sample proves that the device which gave this view is still there.
+        let view = source
+            .is_some()
+            .then(|| device.load(&call, std::slice::from_ref(&key)))
+            .transpose()?;
         let current = timings.rule_timing(&call, &rule)?;
         let observed_at = Instant::now();
         let deltas = previous.as_ref().map_or_else(Vec::new, |(time, sample)| {
             current.execution_deltas(sample, observed_at.duration_since(*time))
         });
         let source_matches =
-            match &source {
-                Some(local) => {
-                    let view = device.load(&call, std::slice::from_ref(&key))?;
+            match source.as_deref().zip(view) {
+                Some((local, view)) => {
                     let deployed = view.observation(&key).context("the iRule was not read")?;
                     current.timing.generation.is_some_and(|generation| {
                         deployed.provenance.revision == Some(generation.0)
                     }) && is_source(&deployed.field("code"), local)
-                        && driver(connection)?.appliance_identity(&call)? == current.device
                 }
                 None => false,
             };
@@ -186,6 +190,7 @@ fn is_source(code: &FieldState, local: &str) -> bool {
 fn credentials(connection: &ProfileConnection) -> anyhow::Result<Credentials> {
     resolve_credentials(&ResolveOptions {
         host: connection.host.as_deref(),
+        name: None,
         user: connection.user.as_deref(),
         password: None,
         port: connection.port,
@@ -209,33 +214,48 @@ fn device(connection: &ProfileConnection) -> anyhow::Result<Device> {
     Ok(adaptor.device("device")?)
 }
 
-/// A statistics reply, and the warning in its header.
-fn statistics(
-    driver: &RestDriver<rest::Exchange>,
-    path: &str,
-) -> anyhow::Result<(serde_json::Value, Option<String>)> {
-    let request = HttpRequest::new("GET", path).header("Accept", "application/json");
-    let reply = driver
-        .send_raw(&Call::new(), &request, RetryClass::Read)
-        .map_err(|problem| anyhow::anyhow!("{problem}"))?;
-    let warning = reply
-        .headers
-        .into_iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case("x-f5-api-status"))
-        .map(|(_, warning)| warning);
-    Ok((serde_json::from_slice(&reply.body)?, warning))
+/// A sampler that stays with the member and build that answer first.
+fn samples(
+    call: &Call,
+    connection: &ProfileConnection,
+) -> anyhow::Result<RestSamples<rest::Exchange>> {
+    Ok(RestSamples::connect(call, exchange(connection)?)?)
 }
 
-fn connections(
-    driver: &RestDriver<rest::Exchange>,
-    port: u16,
-) -> anyhow::Result<ConnectionSnapshot> {
-    let path = format!("/mgmt/tm/sys/connection?options=cs-server-port,{port},all-properties");
-    let (body, warning) = statistics(driver, &path)?;
-    if body["kind"] != CONNECTION_STATS_KIND {
-        bail!("unexpected connection statistics reply");
+/// The table in the form that version 1 of the output has.
+fn snapshot(table: ConnectionTable) -> ConnectionSnapshot {
+    let connections = table
+        .connections
+        .into_iter()
+        .map(|row| profile::Connection {
+            client_side: leg(Some(&row.client), Some(&row.listener), &row.client_leg),
+            server_side: leg(row.appliance.as_ref(), row.origin.as_ref(), &row.origin_leg),
+            protocol: row
+                .ip_protocol
+                .map(|number| profile::Counter(number.into())),
+            idle_seconds: row.idle_seconds,
+            slot: row.slot,
+            tmm: row.tmm,
+        });
+    ConnectionSnapshot {
+        client_server_port: table.query.listener_port,
+        connections: connections.collect(),
+        warning: table.warning,
     }
-    decode_connections(&body, port, warning).context("unexpected connection statistics rows")
+}
+
+fn leg(client: Option<&Endpoint>, server: Option<&Endpoint>, bytes: &LegCounters) -> ConnectionLeg {
+    let address = |end: Option<&Endpoint>| end.map(|end| end.address.to_string());
+    ConnectionLeg {
+        client_address: address(client),
+        client_port: client.and_then(|end| end.port),
+        server_address: address(server),
+        server_port: server.and_then(|end| end.port),
+        bytes_in: bytes.bytes_received,
+        bytes_out: bytes.bytes_sent,
+        packets_in: bytes.packets_received,
+        packets_out: bytes.packets_sent,
+    }
 }
 
 /// The device reports a range without a record as an error.

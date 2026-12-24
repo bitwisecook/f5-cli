@@ -30,6 +30,7 @@ bigip-adaptor = { workspace = true, features = ["ssh"] }
 bigip-control = { workspace = true, features = ["ssh"] }
 bigip-control-protocol = { workspace = true }
 f5q-query = { workspace = true }
+f5q-source = { workspace = true }
 tcl-irules = { workspace = true }
 bigip-explain = { workspace = true }
 tcl-core-types = { workspace = true }
@@ -40,21 +41,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 indexmap = "2"
-# UTC fetch timestamps and credential prompts.
+# UTC fetch timestamps.
 jiff = { version = "1", default-features = false, features = ["std"] }
-rpassword = "7"
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
 # now in the shared, wasm-friendly `bigip-f5mku` crate.
 bigip-f5mku = { workspace = true }
 
 [dev-dependencies]
-base64 = "0.23"
-flate2 = "1"
-russh = "0.66.1"
-russh-sftp = "4"
-rustls = "0.23"
-tar = "0.4"
-tokio = { version = "1", features = ["rt", "net"] }
+f5q-fixture = { workspace = true }
 
 [lints]
 workspace = true

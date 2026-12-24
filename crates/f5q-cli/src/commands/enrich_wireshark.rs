@@ -18,8 +18,13 @@ use super::enrich_pcapng::load_configs;
 // Returns `Result` to match the uniform `run_*` command-dispatch signature;
 // handlers print their own errors and resolve to an exit code.
 #[allow(clippy::unnecessary_wraps)]
-pub fn run_enrich_wireshark(configs: &[PathBuf], output: &Path, force: bool) -> anyhow::Result<u8> {
-    let configs_with_sources = match load_configs(configs) {
+pub fn run_enrich_wireshark(
+    configs: &[PathBuf],
+    output: &Path,
+    force: bool,
+    sources: &crate::cli::SourceArgs,
+) -> anyhow::Result<u8> {
+    let configs_with_sources = match load_configs(configs, sources) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("error: {e}");

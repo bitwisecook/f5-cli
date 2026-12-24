@@ -18,15 +18,24 @@ installer in `scripts/install/` ships with each release from here.
 ```sh
 f5-query query '.ltm.pool | keys' bigip.conf
 f5-query irule lint example.irule
+f5-query stats bigip://reader@192.0.2.1
+f5-query cleanup estate:shops.estate
 ```
+
+Each command that reads a configuration takes a file, an archive, a live device
+or an estate of them. See [Inputs](docs/manual.md#inputs-inputs) in the manual
+and the [example](examples/read-an-estate.sh). No command changes the
+configuration of a device.
 
 ## Build from source
 
 Use Git with SHA-256 repository support and the Rust toolchain selected by
 `rust-toolchain.toml`. The sync script puts the tcl-lsp revision in
 `tcl-lsp.rev` in `.deps/`, with the BIG-IP repositories that tcl-lsp pins.
-Every crate comes from that one set, so an update changes only `tcl-lsp.rev`
-and `Cargo.lock`.
+A `NAME.rev` file here replaces the pin of tcl-lsp for the repository `NAME`.
+Every crate comes from that one set, so an update changes only the `.rev` files
+and `Cargo.lock`. Delete a `NAME.rev` when tcl-lsp pins the same or a newer
+commit.
 
 ```sh
 bash scripts/dev/sync-dependencies.sh

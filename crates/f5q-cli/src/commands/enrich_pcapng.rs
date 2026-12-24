@@ -23,13 +23,19 @@ use bigip_conf::pcap_enrich::{
 };
 use bigip_conf::pcapng::is_pcapng_magic;
 
-/// Load each config path into a `(BigipConfig, source)` pair. `-` reads stdin
+use super::answer::read_all;
+use crate::cli::SourceArgs;
+
+/// Load each configuration into a `(BigipConfig, source)` pair. `-` reads stdin
 /// (only once).
-pub fn load_configs(paths: &[PathBuf]) -> Result<Vec<(BigipConfig, String)>, String> {
+pub fn load_configs(
+    paths: &[PathBuf],
+    sources: &SourceArgs,
+) -> Result<Vec<(BigipConfig, String)>, String> {
     let mut pairs = Vec::new();
     let mut saw_stdin = false;
     for path in paths {
-        let text = if path.as_os_str() == "-" {
+        if path.as_os_str() == "-" {
             if saw_stdin {
                 return Err("`-` (stdin) can only be supplied once".to_owned());
             }
@@ -38,20 +44,14 @@ pub fn load_configs(paths: &[PathBuf]) -> Result<Vec<(BigipConfig, String)>, Str
             std::io::stdin()
                 .read_to_string(&mut buf)
                 .map_err(|e| e.to_string())?;
-            buf
-        } else {
-            read_text_lossy(path).map_err(|e| format!("{}: {e}", path.display()))?
-        };
-        let config = parse_bigip_conf(&text, "Common");
-        pairs.push((config, text));
+            pairs.push((parse_bigip_conf(&buf, "Common"), buf));
+            continue;
+        }
+        for (_, text) in read_all(&path.to_string_lossy(), sources)? {
+            pairs.push((parse_bigip_conf(&text, "Common"), text));
+        }
     }
     Ok(pairs)
-}
-
-/// Read a file as UTF-8, replacing invalid sequences.
-fn read_text_lossy(path: &Path) -> std::io::Result<String> {
-    let bytes = std::fs::read(path)?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 /// `f5 enrich-pcapng`.
@@ -65,8 +65,9 @@ pub fn run_enrich_pcapng(
     keylog: Option<&Path>,
     include_unobserved: bool,
     dry_run: bool,
+    sources: &SourceArgs,
 ) -> anyhow::Result<u8> {
-    let configs_with_sources = match load_configs(configs) {
+    let configs_with_sources = match load_configs(configs, sources) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("error: {e}");
