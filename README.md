@@ -11,13 +11,18 @@ query language.
 
 ## Install
 
-This repository has no release yet. Until it does, install from the
-[f5q-rs releases](https://github.com/bitwisecook/f5q-rs/releases). The
-installer in `scripts/install/` ships with each release from here.
+```sh
+curl -fsSL https://github.com/bitwisecook/f5-cli/releases/latest/download/install.sh | sh
+```
+
+The installer names the command `f5`, and checks the download against the
+release's `SHA256SUMS`. Run it with `--help` for its options, or set
+`F5Q_VERSION` to choose a release. You can also download a binary for your
+platform from the [releases](https://github.com/bitwisecook/f5-cli/releases).
 
 ```sh
-f5-query query '.ltm.pool | keys' bigip.conf
-f5-query irule lint example.irule
+f5 query '.ltm.pool[].name' bigip.conf
+f5 irule lint example.irule
 ```
 
 ## Build from source
