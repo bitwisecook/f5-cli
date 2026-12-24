@@ -24,6 +24,7 @@ use serde_json::{Value, json};
 
 const CHECKOUT: &str = include_str!("../../../fixtures/sources/checkout.conf");
 const CHECKOUT_REST: &str = include_str!("../../../fixtures/sources/checkout.json");
+const PROFILE_REST: &str = include_str!("../../../fixtures/sources/profile.json");
 const TMSH_VIRTUAL: &str = include_str!("../../../fixtures/sources/tmsh-list-virtual.txt");
 const USER: &str = "reader";
 const MASK_V6: &str = "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff";
@@ -525,6 +526,43 @@ fn rest_cannot_fetch_a_whole_configuration() {
     assert_eq!((auto.code, auto.stdout.as_str()), (2, ""));
     assert_eq!(endpoint.requests(), ["GET /mgmt/tm/sys/version"]);
     assert!(device.commands().is_empty());
+}
+
+/// The output that an editor reads, from a device that stays the same.
+#[test]
+fn a_profile_reads_timing_and_connections() {
+    let endpoint = https::Endpoint::start(PROFILE_REST);
+    let profile = |args: &[&str]| -> Value {
+        let run = rest(&endpoint, &[&["profile"], args].concat());
+        assert_eq!(run.code, 0, "{args:?}: {}", run.stderr);
+        serde_json::from_str(&run.stdout).unwrap()
+    };
+    let scratch = Scratch::new();
+    let objects: Value = serde_json::from_str(PROFILE_REST).unwrap();
+    let code = objects["ltm/rule"][0]["apiAnonymous"].as_str().unwrap();
+    let same = scratch.write("same.irule", code.as_bytes());
+    let other = scratch.write("other.irule", b"when HTTP_REQUEST { }");
+    check_golden(
+        "profile.json",
+        &json!({
+            "timing": profile(&["timing", "/Shop/route"]),
+            "same_source": profile(&["timing", "/Shop/route", "--source", &same]),
+            "other_source": profile(&["timing", "/Shop/route", "--source", &other]),
+            "connections": profile(&["connections", "19960"]),
+        }),
+    );
+    let sent = endpoint.requests();
+    assert!(sent.iter().all(|sent| sent.starts_with("GET ")), "{sent:?}");
+}
+
+/// BIG-IP gives no `entries` when no connection matches.
+#[test]
+fn a_port_without_connections_gives_an_empty_table() {
+    let endpoint = https::Endpoint::start(PROFILE_REST);
+    let run = rest(&endpoint, &["profile", "connections", "443"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    let table: Value = serde_json::from_str(&run.stdout).unwrap();
+    assert_eq!(table["data"]["connections"], json!([]));
 }
 
 // A device as the input of a query

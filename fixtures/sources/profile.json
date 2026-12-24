@@ -1,0 +1,193 @@
+{
+  "sys/version": {
+    "kind": "tm:sys:version:versionstats",
+    "selfLink": "https://localhost/mgmt/tm/sys/version?ver=21.1.0.1",
+    "entries": {
+      "https://localhost/mgmt/tm/sys/version/0": {
+        "nestedStats": {
+          "entries": {
+            "Build": {
+              "description": "0.0.3"
+            },
+            "Product": {
+              "description": "BIG-IP"
+            },
+            "Version": {
+              "description": "21.1.0.1"
+            }
+          }
+        }
+      }
+    }
+  },
+  "cm/device": [
+    {
+      "name": "east-a.example",
+      "fullPath": "/Common/east-a.example",
+      "machineId": "00000000-0000-0000-0000-000000000001",
+      "selfDevice": "true"
+    }
+  ],
+  "ltm/rule": [
+    {
+      "kind": "tm:ltm:rule:rulestate",
+      "name": "route",
+      "partition": "Shop",
+      "fullPath": "/Shop/route",
+      "generation": 24,
+      "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Shop~route?ver=21.1.0",
+      "apiAnonymous": "when HTTP_REQUEST {\n    if { [HTTP::path] starts_with \"/new\" } {\n        pool green\n    }\n}"
+    }
+  ],
+  "ltm/rule/~Shop~route/stats": {
+    "kind": "tm:ltm:rule:rulestats",
+    "generation": 24,
+    "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Shop~route/stats?ver=21.1.0.1",
+    "entries": {
+      "https://localhost/mgmt/tm/ltm/rule/~Shop~route/~Shop~route:HTTP_REQUEST/stats": {
+        "nestedStats": {
+          "kind": "tm:ltm:rule:rulestats",
+          "selfLink": "https://localhost/mgmt/tm/ltm/rule/~Shop~route/~Shop~route:HTTP_REQUEST/stats?ver=21.1.0.1",
+          "entries": {
+            "aborts": {
+              "value": 0
+            },
+            "avgCycles": {
+              "value": 13404
+            },
+            "eventType": {
+              "description": "HTTP_REQUEST"
+            },
+            "failures": {
+              "value": 0
+            },
+            "maxCycles": {
+              "value": 37503
+            },
+            "minCycles": {
+              "value": 3714
+            },
+            "tmName": {
+              "description": "/Shop/route"
+            },
+            "priority": {
+              "value": 500
+            },
+            "totalExecutions": {
+              "value": 10
+            }
+          }
+        }
+      }
+    }
+  },
+  "sys/connection?options=cs-server-port,19960,all-properties": {
+    "kind": "tm:sys:connection:connectionstats",
+    "selfLink": "https://localhost/mgmt/tm/sys/connection?options=cs-server-port%2C19960%2Call-properties&ver=21.1.0.1",
+    "entries": {
+      "https://localhost/mgmt/tm/sys/connection/0": {
+        "nestedStats": {
+          "entries": {
+            "connectionId": {
+              "value": 0
+            },
+            "csBytesIn": {
+              "value": 2512
+            },
+            "csBytesOut": {
+              "value": 2840
+            },
+            "csClientAddr": {
+              "description": "192.0.2.80"
+            },
+            "csClientPort": {
+              "value": 36194
+            },
+            "csPacketsIn": {
+              "value": 5
+            },
+            "csPacketsOut": {
+              "value": 4
+            },
+            "csServerAddr": {
+              "description": "192.0.2.24"
+            },
+            "csServerPort": {
+              "value": 19960
+            },
+            "flowAccelType": {
+              "description": "none"
+            },
+            "flowAccelerationClientPriority": {
+              "description": "none"
+            },
+            "flowAccelerationServerPriority": {
+              "description": "none"
+            },
+            "idleTime": {
+              "value": 0
+            },
+            "idleTimeout": {
+              "value": 300
+            },
+            "lasthopInfo": {
+              "description": "/Common/internal 00:00:5e:00:53:01"
+            },
+            "protocol": {
+              "value": 6
+            },
+            "slot": {
+              "description": "1"
+            },
+            "ssBytesIn": {
+              "value": 2840
+            },
+            "ssBytesOut": {
+              "value": 2616
+            },
+            "ssClientAddr": {
+              "description": "192.0.2.24"
+            },
+            "ssClientPort": {
+              "value": 15201
+            },
+            "ssPacketsIn": {
+              "value": 4
+            },
+            "ssPacketsOut": {
+              "value": 5
+            },
+            "ssServerAddr": {
+              "description": "192.0.2.80"
+            },
+            "ssServerPort": {
+              "value": 19990
+            },
+            "tmm": {
+              "value": 0
+            },
+            "type": {
+              "description": "any"
+            },
+            "unitId": {
+              "value": 0
+            },
+            "virtualPathAddr": {
+              "description": "192.0.2.24"
+            },
+            "virtualPathPort": {
+              "value": 19960
+            }
+          }
+        }
+      }
+    }
+  },
+  "sys/connection?options=cs-server-port,443,all-properties": {
+    "kind": "tm:sys:connection:connectionstats",
+    "selfLink": "https://localhost/mgmt/tm/sys/connection?options=cs-server-port%2C443%2Call-properties&ver=21.1.0.1",
+    "apiRawValues": {
+      "apiAnonymous": "Sys::Connections\n"
+    }
+  }
+}

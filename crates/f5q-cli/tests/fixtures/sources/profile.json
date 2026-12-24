@@ -1,0 +1,122 @@
+{
+  "timing": {
+    "schema_version": 1,
+    "kind": "timing",
+    "data": {
+      "timing": {
+        "path": "/Shop/route",
+        "generation": "24",
+        "events": [
+          {
+            "event": "HTTP_REQUEST",
+            "priority": "500",
+            "executions": "10",
+            "failures": "0",
+            "aborts": "0",
+            "min_cycles": "3714",
+            "avg_cycles": "13404",
+            "max_cycles": "37503"
+          }
+        ],
+        "warning": null
+      },
+      "execution_deltas": []
+    }
+  },
+  "same_source": {
+    "schema_version": 1,
+    "kind": "timing",
+    "data": {
+      "device": {
+        "member": "machineId:00000000-0000-0000-0000-000000000001",
+        "version": "21.1.0.1",
+        "build": "0.0.3"
+      },
+      "timing": {
+        "path": "/Shop/route",
+        "generation": "24",
+        "events": [
+          {
+            "event": "HTTP_REQUEST",
+            "priority": "500",
+            "executions": "10",
+            "failures": "0",
+            "aborts": "0",
+            "min_cycles": "3714",
+            "avg_cycles": "13404",
+            "max_cycles": "37503"
+          }
+        ],
+        "warning": null
+      },
+      "execution_deltas": [],
+      "source_matches": true
+    }
+  },
+  "other_source": {
+    "schema_version": 1,
+    "kind": "timing",
+    "data": {
+      "device": {
+        "member": "machineId:00000000-0000-0000-0000-000000000001",
+        "version": "21.1.0.1",
+        "build": "0.0.3"
+      },
+      "timing": {
+        "path": "/Shop/route",
+        "generation": "24",
+        "events": [
+          {
+            "event": "HTTP_REQUEST",
+            "priority": "500",
+            "executions": "10",
+            "failures": "0",
+            "aborts": "0",
+            "min_cycles": "3714",
+            "avg_cycles": "13404",
+            "max_cycles": "37503"
+          }
+        ],
+        "warning": null
+      },
+      "execution_deltas": [],
+      "source_matches": false
+    }
+  },
+  "connections": {
+    "schema_version": 1,
+    "kind": "connections",
+    "data": {
+      "client_server_port": 19960,
+      "connections": [
+        {
+          "client_side": {
+            "client_address": "192.0.2.80",
+            "client_port": 36194,
+            "server_address": "192.0.2.24",
+            "server_port": 19960,
+            "bytes_in": "2512",
+            "bytes_out": "2840",
+            "packets_in": "5",
+            "packets_out": "4"
+          },
+          "server_side": {
+            "client_address": "192.0.2.24",
+            "client_port": 15201,
+            "server_address": "192.0.2.80",
+            "server_port": 19990,
+            "bytes_in": "2840",
+            "bytes_out": "2616",
+            "packets_in": "4",
+            "packets_out": "5"
+          },
+          "protocol": "6",
+          "idle_seconds": "0",
+          "slot": "1",
+          "tmm": "0"
+        }
+      ],
+      "warning": null
+    }
+  }
+}
