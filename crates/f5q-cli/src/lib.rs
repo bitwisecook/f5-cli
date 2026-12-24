@@ -609,6 +609,7 @@ fn dispatch_query(command: &Command) -> anyhow::Result<u8> {
         table,
         table_lineart,
         strict,
+        show_secrets,
         insecure,
         no_prompt,
         enable_probes,
@@ -681,6 +682,7 @@ fn dispatch_query(command: &Command) -> anyhow::Result<u8> {
             write: *write,
             in_place: *in_place,
             strict: *strict,
+            show_secrets: *show_secrets,
         },
         format,
         &commands::query::ProbeArgs {

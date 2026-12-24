@@ -102,13 +102,13 @@ fn read_secrets(cfg: &BigipConfig) -> Secrets {
     all
 }
 
-/// The fields whose secret is not the same. A device hides the value of a
-/// secret, and says nothing about whether it is the same.
+/// The fields whose secret is not the same. A device and a redacted file hide the
+/// value, and nothing tells whether it is the same.
 fn different_secrets(before: &ObjectSecrets, after: &ObjectSecrets) -> Vec<String> {
     let hidden = |values: Option<&Vec<String>>| {
         values.is_some_and(|values| {
             let mark = |value: &String| {
-                ["<clear>", "<encrypted>"]
+                ["<clear>", "<encrypted>", "<REDACTED>"]
                     .iter()
                     .any(|m| value.starts_with(m))
             };

@@ -452,6 +452,10 @@ pub enum Command {
         /// Bind a file via a registered input format (KIND NAME=PATH, repeatable).
         #[arg(long = "input", value_names = ["KIND", "NAME=PATH"], num_args = 2)]
         input: Vec<String>,
+        /// Print the values of secrets, such as passwords and community names.
+        /// Without it, each one is <REDACTED>.
+        #[arg(long)]
+        show_secrets: bool,
         /// Merge all configs into one namespace.
         #[arg(long)]
         merge: bool,

@@ -314,6 +314,19 @@ takes an address, or `estate:FILE#NAME`.
 A device is read-only. No command changes its configuration, and `push` prints
 only what it would send.
 
+### Secrets
+
+`query` and `pull --json` print `<REDACTED>` in place of a secret, such as a
+password, a key or an SNMP community name. `--show-secrets` prints the value from
+a file, or from the JSON of `pull`. `diff` names a field whose secret is
+different, without a value.
+
+`split`, `merge`, `rename`, `tmsh`, `extract` and `convert` write a configuration
+to load, so they keep the secrets of a file. Use `redact` before you share such a
+file. `redact` finds a secret by the name of its field. It also lists the objects
+that can hold a secret without a name, such as an iRule or a data group, for you
+to check.
+
 ### An estate definition
 
 The definition is the text form of an estate in the control SDK:
