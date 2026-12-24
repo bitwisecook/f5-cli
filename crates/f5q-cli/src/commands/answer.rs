@@ -123,7 +123,7 @@ fn more_than_one(input: &str) -> String {
 }
 
 /// The text of one configuration, and the kinds that were not read if it comes
-/// from a live device.
+/// from a live device. The text of a device has the objects that F5 supplies.
 pub(crate) fn read_side(
     input: &Path,
     sources: &SourceArgs,
@@ -140,7 +140,7 @@ pub(crate) fn read_side(
     f5q_source::load_devices(&mut opened);
     match opened.pop().map(|named| named.source) {
         Some(Source::File(file)) => Ok((file.source, None)),
-        Some(Source::Device(device)) => Ok((device.saved_text(), Some(device.unread().to_vec()))),
+        Some(Source::Device(device)) => Ok((device.text(), Some(device.unread().to_vec()))),
         Some(Source::Fault(why)) => anyhow::bail!(why),
         None => anyhow::bail!("{name}: there is no device"),
     }

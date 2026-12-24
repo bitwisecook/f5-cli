@@ -322,6 +322,13 @@ a file, or from the JSON of `pull`. `diff` names a field whose secret is
 different, without a value. A live device hides its secrets, so `diff` names them
 in a warning and does not compare them.
 
+`diff` finds objects that only one side has. In an object of both sides, it
+compares only the main settings of virtual servers, pools, nodes, monitors,
+persistence, SNAT pools, data groups and iRules, and the secrets. It does not
+show another change, such as a new timeout in a profile or a new address of a
+self IP. Between a device and a file, it leaves out F5's own objects and the
+defaults that only the device gives.
+
 `split`, `merge`, `rename`, `tmsh`, `extract` and `convert` write a configuration
 to load, so they keep the secrets of a file. Use `redact` before you share such a
 file. `redact` finds a secret by the name of its field. It also lists the objects
