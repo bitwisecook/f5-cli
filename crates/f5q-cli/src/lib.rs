@@ -454,6 +454,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             no_prompt,
             insecure,
             json,
+            show_secrets,
             timeout,
             format,
         } => Ok(commands::pull::run_pull(&commands::pull::PullArgs {
@@ -466,6 +467,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             no_prompt: *no_prompt,
             insecure: *insecure,
             json: *json,
+            show_secrets: *show_secrets,
             timeout: *timeout,
             format: &format.format,
             transaction: format.transaction,
@@ -607,6 +609,7 @@ fn dispatch_query(command: &Command) -> anyhow::Result<u8> {
         table,
         table_lineart,
         strict,
+        show_secrets,
         insecure,
         no_prompt,
         enable_probes,
@@ -679,6 +682,7 @@ fn dispatch_query(command: &Command) -> anyhow::Result<u8> {
             write: *write,
             in_place: *in_place,
             strict: *strict,
+            show_secrets: *show_secrets,
         },
         format,
         &commands::query::ProbeArgs {

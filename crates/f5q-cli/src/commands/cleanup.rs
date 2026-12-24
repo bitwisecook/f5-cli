@@ -42,16 +42,7 @@ pub fn run_cleanup(
 
     let form = if json { Form::Json } else { Form::Text("#") };
     let answer = answer_each(inputs, sources, form, |configuration| {
-        let users: Vec<_> = configuration
-            .unread
-            .iter()
-            .filter(|kind| can_use(kind))
-            .collect();
-        if !users.is_empty() {
-            anyhow::bail!(
-                "cannot tell what is unused, because these kinds were not read: {users:?}"
-            );
-        }
+        check_complete(configuration)?;
         let view = super::object_view(&configuration.loaded);
         let files = super::view_files(&configuration.loaded);
 
@@ -83,4 +74,41 @@ fn can_use(kind: &str) -> bool {
     reference_edges_from(kind)
         .flat_map(|edge| edge.to_kinds)
         .any(|target| target.starts_with("ltm_") || target.starts_with("gtm_"))
+}
+
+/// Refuses a device of which something that can use a candidate was not read.
+fn check_complete(configuration: &f5q_source::configuration::Configuration) -> anyhow::Result<()> {
+    let unread = configuration.unread.iter();
+    let kinds: Vec<_> = unread.filter(|kind| can_use(kind)).collect();
+    if !kinds.is_empty() {
+        anyhow::bail!("cannot tell what is unused, because these kinds were not read: {kinds:?}");
+    }
+    // A description names no object.
+    let left_out = configuration.left_out.iter();
+    let fields: Vec<_> = left_out
+        .filter(|field| !field.ends_with(" description"))
+        .collect();
+    if !fields.is_empty() {
+        anyhow::bail!("cannot tell what is unused, because these fields were not read: {fields:?}");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_field_that_can_name_an_object_must_be_read() {
+        let check = |field: &str| {
+            check_complete(&f5q_source::configuration::Configuration {
+                loaded: Vec::new(),
+                unread: Vec::new(),
+                left_out: vec![field.to_owned()],
+            })
+        };
+        assert!(check("ltm virtual description").is_ok());
+        let problem = check("ltm virtual new-rule").unwrap_err().to_string();
+        assert!(problem.contains("ltm virtual new-rule"), "{problem}");
+    }
 }

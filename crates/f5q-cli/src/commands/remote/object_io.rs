@@ -41,12 +41,16 @@ pub fn object_kind_names() -> Vec<&'static str> {
     OBJECT_KINDS.iter().map(|(name, _)| *name).collect()
 }
 
+/// The tmsh kind of a name of [`object_kind_names`].
+pub(in crate::commands) fn tmsh_kind(kind: &str) -> Option<&'static str> {
+    let known = OBJECT_KINDS.iter().find(|(name, _)| *name == kind);
+    known.map(|(_, kind)| *kind)
+}
+
 /// The key of an object that the command line names.
 pub(in crate::commands) fn object_key(kind: &str, full_path: &str) -> Result<ObjectRef, String> {
-    OBJECT_KINDS
-        .iter()
-        .find(|(name, _)| *name == kind)
-        .map(|(_, kind)| ObjectRef::new(*kind, full_path))
+    tmsh_kind(kind)
+        .map(|kind| ObjectRef::new(kind, full_path))
         .ok_or_else(|| format!("unsupported object kind '{kind}'"))
 }
 
