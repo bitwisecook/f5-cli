@@ -11,7 +11,7 @@
 use super::emit::render_config;
 use super::remote::auth::{ResolveOptions, resolve_credentials};
 use super::remote::json_compat::dumps_indent2;
-use super::remote::object_io::{pull_object, pull_text};
+use super::remote::object_io::{pull_object, pull_text, tmsh_kind};
 
 /// Parameters for [`run_pull`].
 // Each bool is a distinct user-facing CLI flag, not a state machine.
@@ -26,6 +26,7 @@ pub struct PullArgs<'a> {
     pub no_prompt: bool,
     pub insecure: bool,
     pub json: bool,
+    pub show_secrets: bool,
     pub timeout: f64,
     pub format: &'a str,
     pub transaction: bool,
@@ -52,8 +53,12 @@ pub fn run_pull(args: &PullArgs) -> u8 {
 
     let (kind, path) = (args.kind, args.full_path);
     let output = if args.json {
-        pull_object(&creds, kind, path, args.insecure, args.timeout)
-            .map(|object| dumps_indent2(&object) + "\n")
+        pull_object(&creds, kind, path, args.insecure, args.timeout).map(|mut object| {
+            if !args.show_secrets {
+                bigip_conf::hide::hide_in_json(tmsh_kind(kind).unwrap_or_default(), &mut object);
+            }
+            dumps_indent2(&object) + "\n"
+        })
     } else {
         pull_text(&creds, kind, path, args.insecure, args.timeout)
             .map(|text| render_config(&text, args.format, "create", args.transaction, ""))

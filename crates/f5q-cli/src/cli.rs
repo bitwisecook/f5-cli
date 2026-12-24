@@ -233,6 +233,9 @@ pub enum Command {
     },
 
     /// Object-aware diff between two SCF or tmsh-output files.
+    ///
+    /// It names a field whose secret is different, and never shows the value. The secret of a
+    /// live device cannot be compared.
     #[command(visible_alias = "changes")]
     Diff {
         /// The "before" config.
@@ -768,9 +771,12 @@ pub enum Command {
         /// Skip TLS certificate verification (default: yes).
         #[arg(long, default_value_t = true, action = clap::ArgAction::Set, value_name = "BOOL", num_args = 0..=1, default_missing_value = "true")]
         insecure: bool,
-        /// Emit raw iControl REST JSON.
+        /// Emit iControl REST JSON.
         #[arg(long)]
         json: bool,
+        /// Show the secrets in the JSON, which are hidden without this option.
+        #[arg(long = "show-secrets", requires = "json")]
+        show_secrets: bool,
         /// Per-request timeout (default: 60s).
         #[arg(long, default_value_t = 60.0, value_name = "SECS")]
         timeout: f64,

@@ -454,6 +454,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             no_prompt,
             insecure,
             json,
+            show_secrets,
             timeout,
             format,
         } => Ok(commands::pull::run_pull(&commands::pull::PullArgs {
@@ -466,6 +467,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             no_prompt: *no_prompt,
             insecure: *insecure,
             json: *json,
+            show_secrets: *show_secrets,
             timeout: *timeout,
             format: &format.format,
             transaction: format.transaction,

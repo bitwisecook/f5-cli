@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 
 use bigip_conf::canonical::Canon;
+use bigip_conf::hide::secrets_in_block;
 use bigip_conf::parser::{BigipConfig, parse_bigip_conf};
 use serde::Serialize;
 use serde_json::Value;
@@ -75,6 +76,57 @@ fn table_to_kind(table: &str) -> Option<&'static str> {
 /// `kind -> {full_path: canonical-fields}`.
 type Inventories = BTreeMap<String, BTreeMap<String, Value>>;
 
+/// The secrets of an object, `path of the field -> values`.
+type ObjectSecrets = BTreeMap<String, Vec<String>>;
+
+/// The secrets of each object by its diff kind, its tmsh kind and its path.
+type Secrets = BTreeMap<(&'static str, String, String), ObjectSecrets>;
+
+fn read_secrets(cfg: &BigipConfig) -> Secrets {
+    let mut all = Secrets::new();
+    for (_key, object) in &cfg.generic_objects {
+        let family = object.object_type.split(' ').next().unwrap_or_default();
+        let specialised = SPECIALISED
+            .iter()
+            .find(|kind| **kind == (object.module.as_str(), family));
+        let kind = format!("{} {}", object.module, object.object_type);
+        let mut secrets = ObjectSecrets::new();
+        for secret in secrets_in_block(&kind, &object.body) {
+            if !matches!(secret.value.as_str(), "" | "none") {
+                secrets.entry(secret.path).or_default().push(secret.value);
+            }
+        }
+        let label = specialised.map_or("generic", |(_, family)| *family);
+        all.insert((label, kind, object.identifier.clone()), secrets);
+    }
+    all
+}
+
+/// The fields whose secret is not the same. A device hides the value of a
+/// secret, and says nothing about whether it is the same.
+fn different_secrets(before: &ObjectSecrets, after: &ObjectSecrets) -> Vec<String> {
+    let hidden = |values: Option<&Vec<String>>| {
+        values.is_some_and(|values| {
+            let mark = |value: &String| {
+                ["<clear>", "<encrypted>"]
+                    .iter()
+                    .any(|m| value.starts_with(m))
+            };
+            values.iter().any(mark)
+        })
+    };
+    let paths: BTreeSet<_> = before.keys().chain(after.keys()).collect();
+    paths
+        .into_iter()
+        .filter(|path| {
+            let (one, other) = (before.get(*path), after.get(*path));
+            let can_compare = one.is_none() || other.is_none() || !(hidden(one) || hidden(other));
+            can_compare && one != other
+        })
+        .cloned()
+        .collect()
+}
+
 fn kind_inventories(cfg: &BigipConfig) -> Inventories {
     let mut inv: Inventories = BTreeMap::new();
     // All typed kinds are always present (possibly empty).
@@ -127,6 +179,9 @@ struct ObjectChange {
     status: &'static str,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     fields: Vec<FieldChange>,
+    /// The names of the fields whose secret is not the same, without a value.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    secrets: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -152,8 +207,8 @@ pub fn run_diff(
     output: Option<&Path>,
     sources: &crate::cli::SourceArgs,
 ) -> anyhow::Result<u8> {
-    let a_inv = read_inventories(before_path, sources)?;
-    let b_inv = read_inventories(after_path, sources)?;
+    let (a_inv, a_secrets) = read_inventories(before_path, sources)?;
+    let (b_inv, b_secrets) = read_inventories(after_path, sources)?;
 
     let mut added: Vec<ObjectChange> = Vec::new();
     let mut removed: Vec<ObjectChange> = Vec::new();
@@ -176,6 +231,7 @@ pub fn run_diff(
                 kind: kind.clone(),
                 status: "added",
                 fields: Vec::new(),
+                secrets: Vec::new(),
             });
         }
 
@@ -187,6 +243,7 @@ pub fn run_diff(
                 kind: kind.clone(),
                 status: "removed",
                 fields: Vec::new(),
+                secrets: Vec::new(),
             });
         }
 
@@ -200,10 +257,36 @@ pub fn run_diff(
                     kind: kind.clone(),
                     status: "modified",
                     fields,
+                    secrets: Vec::new(),
                 });
             }
         }
     }
+    for (key, before) in &a_secrets {
+        let secrets = b_secrets
+            .get(key)
+            .map_or_else(Vec::new, |after| different_secrets(before, after));
+        if secrets.is_empty() {
+            continue;
+        }
+        let (kind, tmsh, path) = key;
+        let full_path = if path.is_empty() { tmsh } else { path };
+        let known = modified
+            .iter_mut()
+            .find(|change| change.kind == *kind && change.full_path == *full_path);
+        if let Some(change) = known {
+            change.secrets.extend(secrets);
+        } else {
+            modified.push(ObjectChange {
+                full_path: full_path.clone(),
+                kind: (*kind).to_owned(),
+                status: "modified",
+                fields: Vec::new(),
+                secrets,
+            });
+        }
+    }
+    modified.sort_by(|a, b| (&a.kind, &a.full_path).cmp(&(&b.kind, &b.full_path)));
 
     let report = DiffReport {
         summary: Summary {
@@ -234,16 +317,20 @@ pub fn run_diff(
 }
 
 /// Reads the objects of a configuration.
-fn read_inventories(path: &Path, sources: &crate::cli::SourceArgs) -> anyhow::Result<Inventories> {
+fn read_inventories(
+    path: &Path,
+    sources: &crate::cli::SourceArgs,
+) -> anyhow::Result<(Inventories, Secrets)> {
     let source = super::answer::read_one_path(path, sources)?;
     // Accept tmsh-script input as well as SCF so `tmsh create/modify` headers
     // compare against the same objects, not `tmsh`-module generics.
     let text = crate::commands::scf::to_scf(&source);
-    let mut inventories = kind_inventories(&parse_bigip_conf(&text, "Common"));
+    let config = parse_bigip_conf(&text, "Common");
+    let mut inventories = kind_inventories(&config);
     for object in inventories.values_mut().flat_map(BTreeMap::values_mut) {
         offsets_to_text(object, &text);
     }
-    Ok(inventories)
+    Ok((inventories, read_secrets(&config)))
 }
 
 /// Puts the text in place of its position, because an object can be at another
@@ -358,6 +445,9 @@ fn format_text(report: &DiffReport) -> String {
                 py_repr(&fc.before),
                 py_repr(&fc.after)
             ));
+        }
+        for field in &c.secrets {
+            lines.push(format!("    {field}: the secret is different"));
         }
     }
     lines.join("\n")

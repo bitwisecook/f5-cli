@@ -405,3 +405,93 @@ fn cleanup_keeps_settings_and_the_records_of_the_control_sdk() {
         assert!(!run.stdout.contains(kept), "{kept}: {}", run.stdout);
     }
 }
+
+#[test]
+fn a_redacted_file_has_no_secret() {
+    let estate = Estate::start("redact", "");
+    let text = "ltm auth ldap /Shop/a {\n    bind-pw marked-1\n}\n\
+                ltm persistence cookie /Shop/b {\n    cookie-key marked-2\n}\n\
+                net ipsec ike-peer /Shop/c {\n    preshared-key-encrypted marked-3\n}\n\
+                sys snmp {\n    communities {\n        /Common/d {\n            \
+                community-name marked-4\n        }\n    }\n}\n";
+    std::fs::write(estate.directory.join("secrets.conf"), text).unwrap();
+    let run = estate.run(&["redact", "secrets.conf"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(
+        run.stdout.matches("<REDACTED>").count(),
+        4,
+        "{}",
+        run.stdout
+    );
+    assert!(!run.stdout.contains("marked"), "{}", run.stdout);
+}
+
+#[test]
+fn a_diff_names_a_different_secret_without_its_value() {
+    let estate = Estate::start("secret", "");
+    let text = |password: &str| {
+        format!(
+            "ltm monitor https /Shop/m {{\n    interval 5\n    password {password}\n}}\n\
+             sys snmp {{\n    communities {{\n        /Common/c {{\n            \
+             community-name {password}\n        }}\n    }}\n}}\n"
+        )
+    };
+    for (name, password) in [
+        ("a.conf", "marked-1"),
+        ("b.conf", "marked-2"),
+        ("c.conf", "<clear>"),
+    ] {
+        std::fs::write(estate.directory.join(name), text(password)).unwrap();
+    }
+    let run = estate.run(&["diff", "a.conf", "b.conf"]);
+    assert_eq!(run.code, 1, "{}", run.stderr);
+    assert!(
+        run.stdout
+            .contains("[monitor] /Shop/m\n    password: the secret is different"),
+        "{}",
+        run.stdout
+    );
+    assert!(
+        run.stdout
+            .contains("community-name: the secret is different"),
+        "{}",
+        run.stdout
+    );
+    let json = estate.run(&["diff", "--json", "a.conf", "b.conf"]);
+    assert!(json.stdout.contains("\"password\""), "{}", json.stdout);
+    for output in [run.stdout, json.stdout] {
+        assert!(!output.contains("marked"), "{output}");
+    }
+    for same in ["a.conf", "c.conf"] {
+        assert_eq!(estate.run(&["diff", "a.conf", same]).code, 0, "{same}");
+    }
+}
+
+#[test]
+fn the_json_of_a_device_hides_its_secrets() {
+    let mut replies: Value = serde_json::from_str(CHECKOUT_REST).unwrap();
+    replies["ltm/monitor/http"] = serde_json::json!([{
+        "name": "m", "partition": "Shop", "fullPath": "/Shop/m",
+        "username": "probe", "password": "marked-1", "apiKey": "marked-2",
+    }]);
+    let device = https::Endpoint::start(&replies.to_string());
+    let run = |more: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+            .args(["pull", "monitor-http", "/Shop/m", "--json", "--no-prompt"])
+            .args(["--host", "127.0.0.1", "--user", USER])
+            .args(["--port", &device.port.to_string()])
+            .args(more)
+            .env("F5_PASSWORD", PASSWORD)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let hidden = run(&[]);
+    assert!(
+        hidden.contains("probe") && hidden.contains("<REDACTED>"),
+        "{hidden}"
+    );
+    assert!(!hidden.contains("marked"), "{hidden}");
+    assert!(run(&["--show-secrets"]).contains("marked-1"));
+}
