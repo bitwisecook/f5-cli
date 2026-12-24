@@ -1,0 +1,52 @@
+name: Rust
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: f5-cli
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - name: Check out the SHA-256 repository
+        working-directory: .
+        run: |
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" f5-cli
+          git -C f5-cli fetch --no-tags origin "$GITHUB_REF"
+          git -C f5-cli checkout --detach "$GITHUB_SHA"
+      - run: bash scripts/dev/sync-dependencies.sh
+      - run: rustup update stable
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings -A clippy::assert_is_empty
+      - run: cargo test --locked --workspace
+
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the SHA-256 repository
+        run: |
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" f5-cli
+          git -C f5-cli fetch --no-tags origin "$GITHUB_REF"
+          git -C f5-cli checkout --detach "$GITHUB_SHA"
+      - name: Lint and test the installer
+        working-directory: f5-cli
+        run: |
+          shellcheck -s sh scripts/install/install.sh
+          shellcheck -x -P scripts/install scripts/install/test_installer.sh scripts/dev/build-release.sh
+          bash scripts/install/test_installer.sh
+          dash -n scripts/install/install.sh

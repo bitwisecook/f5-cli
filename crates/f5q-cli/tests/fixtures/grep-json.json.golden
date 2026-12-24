@@ -1,0 +1,243 @@
+{
+  "pattern": "web_pool",
+  "useRegex": false,
+  "useCidr": false,
+  "recurse": true,
+  "direction": "both",
+  "searches": [
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "pool",
+      "fullPath": "/Common/web_pool",
+      "kind": "ltm_pool",
+      "header": "ltm pool /Common/web_pool",
+      "depth": 0,
+      "isSearch": true,
+      "range": {
+        "start": {
+          "line": 66,
+          "character": 0
+        },
+        "end": {
+          "line": 77,
+          "character": 0
+        }
+      }
+    }
+  ],
+  "related": [
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:58:0:ltm monitor http:/Common/my_http_monitor",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "monitor http",
+      "fullPath": "/Common/my_http_monitor",
+      "kind": "ltm_monitor_http",
+      "header": "ltm monitor http /Common/my_http_monitor",
+      "depth": 1,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 58,
+          "character": 0
+        },
+        "end": {
+          "line": 64,
+          "character": 0
+        }
+      }
+    },
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:46:0:ltm node:/Common/web1",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "node",
+      "fullPath": "/Common/web1",
+      "kind": "ltm_node",
+      "header": "ltm node /Common/web1",
+      "depth": 1,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 46,
+          "character": 0
+        },
+        "end": {
+          "line": 48,
+          "character": 0
+        }
+      }
+    },
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:50:0:ltm node:/Common/web2",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "node",
+      "fullPath": "/Common/web2",
+      "kind": "ltm_node",
+      "header": "ltm node /Common/web2",
+      "depth": 1,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 50,
+          "character": 0
+        },
+        "end": {
+          "line": 52,
+          "character": 0
+        }
+      }
+    },
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:137:0:ltm rule:/Common/route_by_host",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "rule",
+      "fullPath": "/Common/route_by_host",
+      "kind": "ltm_rule",
+      "header": "ltm rule /Common/route_by_host",
+      "depth": 1,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 137,
+          "character": 0
+        },
+        "end": {
+          "line": 152,
+          "character": 0
+        }
+      }
+    },
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:237:0:ltm virtual:/Common/ssl_only_vs",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "virtual",
+      "fullPath": "/Common/ssl_only_vs",
+      "kind": "ltm_virtual",
+      "header": "ltm virtual /Common/ssl_only_vs",
+      "depth": 1,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 237,
+          "character": 0
+        },
+        "end": {
+          "line": 248,
+          "character": 0
+        }
+      }
+    },
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:190:0:ltm virtual:/Common/www_vs",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "virtual",
+      "fullPath": "/Common/www_vs",
+      "kind": "ltm_virtual",
+      "header": "ltm virtual /Common/www_vs",
+      "depth": 1,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 190,
+          "character": 0
+        },
+        "end": {
+          "line": 222,
+          "character": 0
+        }
+      }
+    },
+    {
+      "nodeId": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:224:0:ltm virtual:/Common/api_vs",
+      "uri": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf",
+      "module": "ltm",
+      "objectType": "virtual",
+      "fullPath": "/Common/api_vs",
+      "kind": "ltm_virtual",
+      "header": "ltm virtual /Common/api_vs",
+      "depth": 2,
+      "isSearch": false,
+      "range": {
+        "start": {
+          "line": 224,
+          "character": 0
+        },
+        "end": {
+          "line": 235,
+          "character": 0
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:58:0:ltm monitor http:/Common/my_http_monitor",
+      "viaProperty": "monitor",
+      "viaKind": "ltm_monitor_http"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:46:0:ltm node:/Common/web1",
+      "viaProperty": "members.node",
+      "viaKind": "ltm_node"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:50:0:ltm node:/Common/web2",
+      "viaProperty": "members.node",
+      "viaKind": "ltm_node"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:137:0:ltm rule:/Common/route_by_host",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "viaProperty": "irule:pool",
+      "viaKind": "ltm_pool"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:237:0:ltm virtual:/Common/ssl_only_vs",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "viaProperty": "default-pool",
+      "viaKind": "ltm_pool"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:237:0:ltm virtual:/Common/ssl_only_vs",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:137:0:ltm rule:/Common/route_by_host",
+      "viaProperty": "rules",
+      "viaKind": "ltm_rule"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:190:0:ltm virtual:/Common/www_vs",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:66:0:ltm pool:/Common/web_pool",
+      "viaProperty": "default-pool",
+      "viaKind": "ltm_pool"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:190:0:ltm virtual:/Common/www_vs",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:137:0:ltm rule:/Common/route_by_host",
+      "viaProperty": "rules",
+      "viaKind": "ltm_rule"
+    },
+    {
+      "source": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:224:0:ltm virtual:/Common/api_vs",
+      "target": "file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf:137:0:ltm rule:/Common/route_by_host",
+      "viaProperty": "rules",
+      "viaKind": "ltm_rule"
+    }
+  ],
+  "summary": {
+    "ltm_pool": 1,
+    "ltm_monitor_http": 1,
+    "ltm_node": 2,
+    "ltm_rule": 1,
+    "ltm_virtual": 3
+  },
+  "textReport": "# tcl-lsp BIG-IP grep\n# Pattern: web_pool\n# Direction: both\n# Sources: file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf\n# Searches: 1 matched object(s)\n# Related: 7 object(s)\n#   ltm_monitor_http: 1\n#   ltm_node: 2\n#   ltm_pool: 1\n#   ltm_rule: 1\n#   ltm_virtual: 3\n\n# Searches (matched by pattern):\n* [ltm_pool] /Common/web_pool  (depth 0)\n\n# Related objects (reachable through reference edges):\n  [ltm_monitor_http] /Common/my_http_monitor  (depth 1)\n  [ltm_node] /Common/web1  (depth 1)\n  [ltm_node] /Common/web2  (depth 1)\n  [ltm_rule] /Common/route_by_host  (depth 1)\n  [ltm_virtual] /Common/ssl_only_vs  (depth 1)\n  [ltm_virtual] /Common/www_vs  (depth 1)\n  [ltm_virtual] /Common/api_vs  (depth 2)\n"
+}

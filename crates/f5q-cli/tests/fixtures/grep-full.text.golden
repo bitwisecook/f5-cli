@@ -1,0 +1,137 @@
+# tcl-lsp BIG-IP grep
+# Pattern: web_pool
+# Direction: both
+# Sources: file:///home/user/tcl-lsp/crates/f5q-cli/tests/fixtures/bigip.conf
+# Searches: 1 matched object(s)
+# Related: 7 object(s)
+#   ltm_monitor_http: 1
+#   ltm_node: 2
+#   ltm_pool: 1
+#   ltm_rule: 1
+#   ltm_virtual: 3
+
+# Searches (matched by pattern):
+* [ltm_pool] /Common/web_pool  (depth 0)
+    ltm pool /Common/web_pool {
+
+        members {
+            /Common/web1:80 {
+                address 10.0.1.10
+            }
+            /Common/web2:80 {
+                address 10.0.1.11
+            }
+        }
+        monitor /Common/my_http_monitor
+        load-balancing-mode round-robin
+    }
+
+
+# Related objects (reachable through reference edges):
+  [ltm_monitor_http] /Common/my_http_monitor  (depth 1)
+    ltm monitor http /Common/my_http_monitor {
+
+        defaults-from /Common/http
+        interval 10
+        timeout 31
+        send "GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n"
+        recv "200 OK"
+    }
+
+  [ltm_node] /Common/web1  (depth 1)
+    ltm node /Common/web1 {
+
+        address 10.0.1.10
+    }
+
+  [ltm_node] /Common/web2  (depth 1)
+    ltm node /Common/web2 {
+
+        address 10.0.1.11
+    }
+
+  [ltm_rule] /Common/route_by_host  (depth 1)
+    ltm rule /Common/route_by_host {
+
+        when HTTP_REQUEST {
+            if { [class match [HTTP::host] equals allowed_hosts] } {
+                switch -glob [HTTP::uri] {
+                    "/api/*" {
+                        pool /Common/api_pool
+                    }
+                    default {
+                        pool /Common/web_pool
+                    }
+                }
+            } else {
+                reject
+            }
+        }
+    }
+
+  [ltm_virtual] /Common/ssl_only_vs  (depth 1)
+    ltm virtual /Common/ssl_only_vs {
+
+        destination /Common/10.0.0.3:443
+        pool /Common/web_pool
+        profiles {
+            /Common/my_tcp_profile { }
+            /Common/my_clientssl { }
+        }
+        rules {
+            /Common/ssl_info
+            /Common/route_by_host
+        }
+    }
+
+  [ltm_virtual] /Common/www_vs  (depth 1)
+    ltm virtual /Common/www_vs {
+
+        destination /Common/10.0.0.1:443
+        pool /Common/web_pool
+        profiles {
+            /Common/my_http_profile {
+                context all
+            }
+            /Common/my_tcp_profile {
+                context all
+            }
+            /Common/my_clientssl {
+                context clientside
+            }
+            /Common/my_serverssl {
+                context serverside
+            }
+            /Common/my_oneconnect { }
+        }
+        rules {
+            /Common/route_by_host
+            /Common/ip_blocklist
+            /Common/uri_rewrite
+        }
+        persist {
+            /Common/my_cookie_persist {
+                default yes
+            }
+        }
+        source-address-translation {
+            type snat
+            pool /Common/my_snatpool
+        }
+    }
+
+  [ltm_virtual] /Common/api_vs  (depth 2)
+    ltm virtual /Common/api_vs {
+
+        destination /Common/10.0.0.2:443
+        pool /Common/api_pool
+        profiles {
+            /Common/my_http_profile { }
+            /Common/my_tcp_profile { }
+            /Common/my_clientssl { }
+        }
+        rules {
+            /Common/route_by_host
+        }
+    }
+
