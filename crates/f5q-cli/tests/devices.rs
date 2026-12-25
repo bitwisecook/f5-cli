@@ -426,6 +426,28 @@ fn a_redacted_file_has_no_secret() {
     assert!(!run.stdout.contains("marked"), "{}", run.stdout);
 }
 
+/// One quotation mark alone in code joined the objects after it, and their
+/// secrets stayed in the output.
+#[test]
+fn a_redacted_file_has_no_secret_after_a_quotation_mark_alone() {
+    let estate = Estate::start("quote", "");
+    let rule = |name: &str| {
+        format!("ltm rule /Shop/{name} {{\nwhen RULE_INIT {{\n    # a \" here\n}}\n}}\n")
+    };
+    let user = "auth user shop {\n    encrypted-password marked\n}\n";
+    for (name, text) in [
+        ("end.conf", [&rule("a"), user].concat()),
+        ("two.conf", [&rule("a"), user, &rule("b"), user].concat()),
+        ("last.conf", [user, &rule("a")].concat()),
+    ] {
+        std::fs::write(estate.directory.join(name), text).unwrap();
+        let run = estate.run(&["redact", name]);
+        assert_eq!(run.code, 0, "{name}: {}", run.stderr);
+        assert!(run.stdout.contains("<REDACTED>"), "{name}");
+        assert!(!run.stdout.contains("marked"), "{name}: {}", run.stdout);
+    }
+}
+
 #[test]
 fn a_diff_says_that_it_does_not_compare_every_setting() {
     let estate = Estate::start("note", "");
