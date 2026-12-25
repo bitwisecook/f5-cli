@@ -541,7 +541,7 @@ fn a_device_is_the_same_as_its_own_file() {
     };
     let text = |more: &str| {
         let own = [CHECKOUT, &monitor("m"), &monitor("n"), more].concat();
-        own + "auth partition Shop {\n    description shop\n}\n"
+        own + "sys file ssl-crl /Shop/crl { }\nauth user root {\n    shell bash\n}\n"
     };
     std::fs::write(estate.directory.join("own.conf"), text("")).unwrap();
     for (one, other) in [
@@ -551,7 +551,8 @@ fn a_device_is_the_same_as_its_own_file() {
         let run = estate.run(&["diff", one, other]);
         assert!(!run.stdout.contains("/Shop/m"), "{}", run.stdout);
         assert!(!run.stdout.contains("/Shop/n"), "{}", run.stdout);
-        assert!(!run.stdout.contains("] Shop"), "{}", run.stdout);
+        assert!(!run.stdout.contains("/Shop/crl"), "{}", run.stdout);
+        assert!(!run.stdout.contains("root"), "{}", run.stdout);
         assert!(!run.stdout.contains("s3-tcp"), "{}", run.stdout);
         assert!(
             run.stderr.contains("cannot compare these secrets"),
@@ -563,12 +564,21 @@ fn a_device_is_the_same_as_its_own_file() {
             "{}",
             run.stderr
         );
-        assert!(run.stderr.contains("auth partition"), "{}", run.stderr);
+        assert!(run.stderr.contains("sys file ssl-crl"), "{}", run.stderr);
         assert!(![run.stdout, run.stderr].concat().contains("marked"));
     }
     let run = estate.run(&["cleanup", "--no-keep-common", "estate:shops.tcl#lb-m"]);
     assert!(run.stdout.contains("/Shop/m"), "{}", run.stderr);
     assert!(!run.stdout.contains("s3-tcp"), "{}", run.stdout);
+    let as3 = "ltm data-group internal /Common/appsvcs/dataStore {\n    type string\n}\n\
+               ltm data-group internal /Common/mine {\n    type string\n}\n\
+               auth partition Sales {\n    description \"Updated by AS3 at noon\"\n}\n\
+               ltm pool /Sales/app/web { }\n";
+    std::fs::write(estate.directory.join("as3.conf"), as3).unwrap();
+    let run = estate.run(&["cleanup", "--no-keep-common", "as3.conf"]);
+    assert!(run.stdout.contains("/Common/mine"), "{}", run.stderr);
+    assert!(!run.stdout.contains("dataStore") && !run.stdout.contains("/Sales/"));
+    assert!(run.stderr.contains("AS3 manages /Sales/"), "{}", run.stderr);
     std::fs::write(estate.directory.join("more.conf"), text(&monitor("gone"))).unwrap();
     let run = estate.run(&["diff", "more.conf", "estate:shops.tcl#lb-m"]);
     assert!(

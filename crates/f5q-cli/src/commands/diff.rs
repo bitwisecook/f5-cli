@@ -58,7 +58,7 @@ pub fn run_diff(
     if !report.not_compared.is_empty() {
         let kinds: Vec<_> = report.not_compared.iter().map(String::as_str).collect();
         eprintln!(
-            "warning: not compared, because f5-query does not read these kinds from a device: {}",
+            "warning: not compared, because a device or a file does not give them: {}",
             kinds.join(", ")
         );
     }
