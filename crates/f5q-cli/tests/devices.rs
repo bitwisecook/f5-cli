@@ -435,10 +435,14 @@ fn a_redacted_file_has_no_secret_after_a_quotation_mark_alone() {
         format!("ltm rule /Shop/{name} {{\nwhen RULE_INIT {{\n    # a \" here\n}}\n}}\n")
     };
     let user = "auth user shop {\n    encrypted-password marked\n}\n";
+    // The description looks like the end of the monitor and a new object.
+    let text = "ltm monitor https /Shop/m {\n    description \"a\n}\nltm pool /Shop/x { }\n\"\n    \
+                password marked\n}\n";
     for (name, text) in [
         ("end.conf", [&rule("a"), user].concat()),
         ("two.conf", [&rule("a"), user, &rule("b"), user].concat()),
         ("last.conf", [user, &rule("a")].concat()),
+        ("text.conf", [text, user].concat()),
     ] {
         std::fs::write(estate.directory.join(name), text).unwrap();
         let run = estate.run(&["redact", name]);
