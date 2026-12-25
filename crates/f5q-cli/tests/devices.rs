@@ -521,6 +521,7 @@ fn a_device_is_the_same_as_its_own_file() {
         "defaultsFrom": "/Common/http", "destination": "*:*", "password": "$M$aa$marked",
     }]);
     replies["ltm/persistence/universal"] = serde_json::json!([]);
+    replies["auth/partition"] = serde_json::json!([{ "name": "Common", "fullPath": "Common" }]);
     replies["ltm/profile/tcp"] = serde_json::json!([{
         "name": "s3-tcp", "partition": "Common", "fullPath": "/Common/s3-tcp",
         "defaultsFrom": "/Common/tcp",
@@ -553,6 +554,7 @@ fn a_device_is_the_same_as_its_own_file() {
         assert!(!run.stdout.contains("/Shop/n"), "{}", run.stdout);
         assert!(!run.stdout.contains("/Shop/crl"), "{}", run.stdout);
         assert!(!run.stdout.contains("root"), "{}", run.stdout);
+        assert!(!run.stdout.contains("[auth partition]"), "{}", run.stdout);
         assert!(!run.stdout.contains("s3-tcp"), "{}", run.stdout);
         assert!(
             run.stderr.contains("cannot compare these secrets"),
