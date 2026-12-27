@@ -26,9 +26,8 @@ module_name_repetitions = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 
-# tcl-lsp.rev pins tcl-lsp, and tcl-lsp pins the BIG-IP repositories. A NAME.rev
-# file here replaces the pin of tcl-lsp for that repository. Every crate comes
-# from that one set of checkouts.
+# The CLI pins Tcl and each BIG-IP dependency in its own .rev files.
+# Tcl and the CLI resolve the same checkouts through these shared paths.
 [workspace.dependencies]
 bigip-conf = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-rs/crates/bigip-conf" }
 bigip-conf-tree = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree" }
