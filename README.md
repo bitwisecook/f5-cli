@@ -22,7 +22,7 @@ Use the release asset for the command you need. The existing installer continues
 to install the umbrella command as `f5`.
 
 ```sh
-f5 query '.ltm.pool | keys' bigip.conf
+f5 query '.ltm.pool[].name' bigip.conf
 f5 irule lint example.irule
 f5 stats bigip://reader@192.0.2.1
 f5 cleanup estate:shops.estate
