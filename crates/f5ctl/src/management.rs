@@ -18,6 +18,7 @@ use serde_json::{Value as Json, json};
 
 use crate::read_object;
 
+#[derive(Clone, Copy)]
 pub enum Journal {
     Memory,
     Required,
