@@ -24,7 +24,7 @@ case "$target" in
 esac
 
 rustup target add "$target"
-cargo build --locked --release -p f5q-cli -p f5ctl --target "$target"
+cargo build --locked --release -p f5q-cli -p f5ctl -p f5-mcp --target "$target"
 
 case "$target" in
     *-windows-msvc) extension=.exe ;;
@@ -32,7 +32,7 @@ case "$target" in
 esac
 
 mkdir -p dist
-for command in f5-query f5 f5q f5ctl; do
+for command in f5-query f5 f5q f5ctl f5-mcp; do
     binary="target/$target/release/$command$extension"
     case "$target" in
         riscv64gc-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.35 "$binary" ;;

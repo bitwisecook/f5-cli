@@ -6,7 +6,10 @@
 | [`f5q`](docs/manual.md) | Run a standalone F5Q query. |
 | `f5` | Run command groups such as `irule` and `query`. The query group uses the same implementation as `f5q`. |
 
-Use the [shell libraries](shell/README.md) in Bash, Fish and Zsh.
+Use the [shell libraries](shell/README.md) in Bash, Fish and Zsh. Use
+[the BIG-IP MCP server](crates/f5-mcp/README.md) and the agent skills for
+[traffic-map evidence](skills/bigip-traffic-map/SKILL.md) and
+[SDK layer selection](skills/bigip-sdk-layers/SKILL.md).
 
 - [Manual](docs/manual.md)
 - [Language grammar](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md)

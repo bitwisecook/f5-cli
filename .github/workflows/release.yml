@@ -101,8 +101,8 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: 'v2.6.5'
-      - name: Archive the shell libraries
-        run: tar -czf "dist/f5ctl-shell-${GITHUB_REF_NAME}.tar.gz" -C f5-cli shell
+      - name: Archive the shell libraries and agent skills
+        run: tar -czf "dist/f5ctl-shell-${GITHUB_REF_NAME}.tar.gz" -C f5-cli shell skills
       - name: Generate and sign the checksum manifest
         working-directory: dist
         run: |

@@ -151,6 +151,13 @@ fn uses_cache_hints(context: &RequestContext<RoleServer>) -> bool {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn Error>> {
+    if let Some(argument) = std::env::args_os().nth(1) {
+        if argument == "--version" || argument == "-V" {
+            println!("f5-mcp {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        return Err("Usage: f5-mcp [--version]".into());
+    }
     let (input, output) = stdio();
     let transport = AsyncRwTransport::<RoleServer, _, _>::new(input, output)
         .with_max_line_length(MAX_REQUEST_BYTES);

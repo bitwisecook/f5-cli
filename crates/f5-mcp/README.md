@@ -3,7 +3,9 @@
 `f5-mcp` is a native read-only server for local MCP clients. It uses standard
 input and output, so the client can start it directly.
 
-Build from the workspace after staging its pinned dependencies.
+Install the `f5-mcp` asset from the
+[f5-cli releases](https://github.com/bitwisecook/f5-cli/releases), or build
+from the workspace after staging its pinned dependencies.
 
 ```sh
 cargo build --locked -p f5-mcp
