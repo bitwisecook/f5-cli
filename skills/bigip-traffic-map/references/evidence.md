@@ -30,7 +30,7 @@ f5-query explain-flow crates/f5q-cli/tests/fixtures/explain-flow-matched.pcap \
 
 The first report identifies the virtual, profiles and iRules. Inspect the input to obtain each profile attachment context. The event lookup reports `client-side`. The capture example matches one session to a configured virtual server. Its report combines packets with the supplied configuration. If you use `--simulate`, label the simulated pool choice and handler output separately. If you request `--tshark` enrichment, check the `used_tshark` result before interpreting enrichment fields.
 
-Use `f5-query registry-dump --section profiles` or `--section events` to inspect the installed registry. On an installation that differs from the source checkout, check the local command help and record the CLI version. [F5 CLI manual](../../../docs/manual.md) · [Flow command fixture](../../../crates/f5q-cli/tests/explain_flow.rs)
+Use `f5-query registry-dump --section profiles` or `--section events` to inspect the installed registry. On an installation that differs from the source checkout, check the local command help and record the CLI version. [F5 CLI manual](https://github.com/bitwisecook/f5-cli/blob/main/docs/manual.md) · [Flow command fixture](https://github.com/bitwisecook/f5-cli/blob/main/crates/f5q-cli/tests/explain_flow.rs)
 
 ## Compare the HTTPS legs
 

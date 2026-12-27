@@ -68,9 +68,39 @@ jobs:
           path: f5-cli/dist/
           if-no-files-found: error
 
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the shell libraries and agent skills
+        run: |
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" f5-cli
+          git -C f5-cli fetch --no-tags origin "$GITHUB_REF"
+          git -C f5-cli checkout --detach "$GITHUB_SHA"
+      - name: Verify and archive the shell libraries and agent skills
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          version=${RELEASE_TAG:-${GITHUB_SHA:0:12}}
+          [[ "$version" != */* ]]
+          bash -n f5-cli/shell/f5ctl.sh
+          mkdir -p dist
+          asset="dist/f5ctl-shell-$version.tar.gz"
+          tar -czf "$asset" -C f5-cli shell skills
+          tar -tzf "$asset" > archive-members.txt
+          for file in shell/README.md shell/f5ctl.sh shell/f5ctl.fish \
+            skills/bigip-sdk-layers/SKILL.md skills/bigip-traffic-map/SKILL.md; do
+            grep -Fx "$file" archive-members.txt
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f5-cli-shell
+          path: dist/f5ctl-shell-*.tar.gz
+          if-no-files-found: error
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: binaries
+    needs: [binaries, shell]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -101,8 +131,6 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: 'v2.6.5'
-      - name: Archive the shell libraries and agent skills
-        run: tar -czf "dist/f5ctl-shell-${GITHUB_REF_NAME}.tar.gz" -C f5-cli shell skills
       - name: Generate and sign the checksum manifest
         working-directory: dist
         run: |

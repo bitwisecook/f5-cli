@@ -6,8 +6,8 @@ commands on your `PATH`.
 
 | Command | Use |
 | --- | --- |
-| [`f5ctl`](../docs/f5ctl.md) | Read and control BIG-IP through the SDK. |
-| [`f5q`](../docs/manual.md) | Run an F5Q query. |
+| [`f5ctl`][f5ctl-guide] | Read and control BIG-IP through the SDK. |
+| [`f5q`][f5q-manual] | Run an F5Q query. |
 | `f5` | Run command groups such as `f5 irule` and `f5 query`. |
 
 Load `f5ctl.sh` with `source` in Bash or Zsh. Load `f5ctl.fish` with
@@ -43,7 +43,7 @@ end
 ```
 
 In each shell, quote a path or expression that contains spaces. The
-read uses the connection settings in the [f5ctl guide](../docs/f5ctl.md).
+read uses the connection settings in the [f5ctl guide][f5ctl-guide].
 
 ## Select a helper
 
@@ -60,3 +60,6 @@ read uses the connection settings in the [f5ctl guide](../docs/f5ctl.md).
 A non-zero status from `f5ctl_apply` can occur after the SDK admits a run.
 Use the original request ID with `f5ctl_run_status` before deciding how
 to continue. Do not start a new request to resolve the original one.
+
+[f5ctl-guide]: https://github.com/bitwisecook/f5-cli/blob/main/docs/f5ctl.md
+[f5q-manual]: https://github.com/bitwisecook/f5-cli/blob/main/docs/manual.md
