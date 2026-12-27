@@ -24,24 +24,25 @@ case "$target" in
 esac
 
 rustup target add "$target"
-cargo build --locked --release -p f5q-cli --target "$target"
+cargo build --locked --release -p f5q-cli -p f5ctl --target "$target"
 
 case "$target" in
     *-windows-msvc) extension=.exe ;;
     *) extension= ;;
 esac
 
-binary="target/$target/release/f5-query$extension"
-case "$target" in
-    riscv64gc-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.35 "$binary" ;;
-    *-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.28 "$binary" ;;
-esac
-# macOS bash 3.2 treats an empty "${runner[@]}" as unset under `set -u`.
-reported=$(${runner[@]+"${runner[@]}"} "$binary" --version)
-if [[ -n "${F5Q_RELEASE_TAG:-}" && "$reported" != "f5-query ${F5Q_RELEASE_TAG#v}" ]]; then
-    printf 'Release tag %s does not match the binary version %s\n' "$F5Q_RELEASE_TAG" "$reported" >&2
-    exit 1
-fi
-
 mkdir -p dist
-cp "$binary" "dist/f5-query-$target$extension"
+for command in f5-query f5 f5q f5ctl; do
+    binary="target/$target/release/$command$extension"
+    case "$target" in
+        riscv64gc-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.35 "$binary" ;;
+        *-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.28 "$binary" ;;
+    esac
+    # macOS bash 3.2 treats an empty "${runner[@]}" as unset under `set -u`.
+    reported=$(${runner[@]+"${runner[@]}"} "$binary" --version)
+    if [[ -n "${F5Q_RELEASE_TAG:-}" && "$reported" != "$command ${F5Q_RELEASE_TAG#v}" ]]; then
+        printf 'Release tag %s does not match the binary version %s\n' "$F5Q_RELEASE_TAG" "$reported" >&2
+        exit 1
+    fi
+    cp "$binary" "dist/$command-$target$extension"
+done

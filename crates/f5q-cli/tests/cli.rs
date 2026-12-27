@@ -273,3 +273,22 @@ fn cleanup_keeps_what_a_second_definition_uses() {
         "{refs}"
     );
 }
+
+#[test]
+fn the_umbrella_query_alias_matches_f5q() {
+    let source = fixtures_dir().join("repeated-definitions.conf");
+    let direct = Command::new(env!("CARGO_BIN_EXE_f5q"))
+        .args(["--json", ".ltm.pool | keys"])
+        .arg(&source)
+        .output()
+        .unwrap();
+    let umbrella = Command::new(env!("CARGO_BIN_EXE_f5"))
+        .args(["query", "--json", ".ltm.pool | keys"])
+        .arg(source)
+        .output()
+        .unwrap();
+    assert!(direct.status.success(), "{:?}", direct.stderr);
+    assert_eq!(direct.status, umbrella.status);
+    assert_eq!(direct.stdout, umbrella.stdout);
+    assert_eq!(direct.stderr, umbrella.stderr);
+}

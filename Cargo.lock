@@ -628,6 +628,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bigip-transport-fixture"
+version = "0.1.0"
+dependencies = [
+ "bigip-call",
+ "bigip-conf-tree",
+ "bigip-transport",
+ "form_urlencoded",
+ "serde_json",
+]
+
+[[package]]
 name = "bigip-transport-https"
 version = "0.1.0"
 dependencies = [
@@ -1420,6 +1431,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "26244ada7c3f66bddb519091de2284702c65b0d7c847e52e56d36bdc272014ed"
 dependencies = [
  "arrayvec",
+]
+
+[[package]]
+name = "f5ctl"
+version = "2.2.8"
+dependencies = [
+ "bigip-control",
+ "bigip-control-protocol",
+ "bigip-transport-fixture",
+ "serde_json",
 ]
 
 [[package]]
