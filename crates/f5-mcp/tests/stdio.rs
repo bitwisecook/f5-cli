@@ -8,6 +8,11 @@ use std::{
 
 use serde_json::{Value, json};
 
+const PUBLIC_MAP: &str = concat!(
+    "https://github.com/bitwisecook/bigip-traffic-map/blob/",
+    "7c3e8494cdb112b413f45801376494491c4caf23f20660163c87c8c765f378fd"
+);
+
 struct StdioServer {
     child: Child,
     input: ChildStdin,
@@ -199,6 +204,72 @@ fn legacy_stdio_exposes_bounded_read_only_evidence() {
 }
 
 #[test]
+fn public_evidence_distinguishes_factory_unknowns_and_scoped_reports() {
+    let mut server = StdioServer::start(true);
+    let response = server.request("server/discover", json!({}));
+    assert_eq!(response["result"]["resultType"], "complete");
+
+    let response = server.tool(
+        "traffic_map",
+        &json!({"kind": "profile", "name": "clientssl"}),
+    );
+    let profile = &response["result"]["structuredContent"];
+    assert_eq!(profile["catalogue"]["basis"], "catalogue_declaration");
+    assert_eq!(profile["evidence"]["basis"], "pinned_typed_registry");
+    assert_eq!(
+        profile["catalogue"]["uri"],
+        format!("{PUBLIC_MAP}/maps/profiles.rs")
+    );
+
+    let response = server.tool(
+        "traffic_map",
+        &json!({
+            "kind": "factory_profile", "name": "/Common/clientssl"
+        }),
+    );
+    let factory = &response["result"]["structuredContent"];
+    assert_eq!(factory["status"], "unknown");
+    assert!(factory["facts"].is_null());
+    assert_eq!(factory["catalogue"]["basis"], "catalogue_declaration");
+
+    let response = server.tool(
+        "traffic_map",
+        &json!({
+            "kind": "factory_profile", "name": "/Common/../clientssl"
+        }),
+    );
+    assert!(response.get("error").is_some() || response["result"]["isError"] == true);
+
+    let response = server.tool(
+        "traffic_map",
+        &json!({
+            "kind": "observation", "name": "trafficmap-lab-019"
+        }),
+    );
+    let observation = &response["result"]["structuredContent"];
+    assert_eq!(observation["status"], "published_reference");
+    assert!(observation["facts"].is_null());
+    assert_eq!(
+        observation["evidence"]["basis"],
+        "published_scoped_observation"
+    );
+    assert_eq!(
+        observation["evidence"]["uri"],
+        format!("{PUBLIC_MAP}/observations/trafficmap-lab-019.md")
+    );
+
+    let response = server.tool(
+        "traffic_map",
+        &json!({
+            "kind": "observation", "name": "unpublished"
+        }),
+    );
+    let unrecorded = &response["result"]["structuredContent"];
+    assert_eq!(unrecorded["status"], "unknown");
+    assert!(unrecorded["evidence"].is_null());
+}
+
+#[test]
 fn stateless_stdio_serves_discovery_and_the_fixed_resource() {
     let mut server = StdioServer::start(true);
     let discovery = server.request("server/discover", json!({}));
@@ -219,6 +290,12 @@ fn stateless_stdio_serves_discovery_and_the_fixed_resource() {
     assert_eq!(resource["cacheScope"], "public");
     assert_eq!(resource["contents"][0]["uri"], "bigip://catalogue/mcp");
     assert_eq!(resource["contents"][0]["mimeType"], "text/markdown");
+    assert!(
+        resource["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("{PUBLIC_MAP}/observations/trafficmap-lab-019.md"))
+    );
     assert!(
         resource["contents"][0]["text"]
             .as_str()

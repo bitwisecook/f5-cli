@@ -18,7 +18,7 @@ The server uses the official [Rust MCP SDK][rust-sdk]. It supports the
 
 | Operation | Inputs and result |
 | --- | --- |
-| `traffic_map` | `kind: profile\|event\|flow` and an identifier. Returns typed traffic facts, immutable registry citations and an explicit unknown result for missing names. |
+| `traffic_map` | `kind` and a name, such as `profile` and `CLIENTSSL`. Returns typed traffic facts, immutable registry citations and an explicit unknown result for missing names. |
 | `sdk_guide` | A task such as `read_archive`, `read_native_route`, `check_change` or `recover_run`. Returns a responsible layer, relevant calls, evidence to keep and SDK manual links. |
 | `bigip://catalogue/mcp` | A fixed resource that explains evidence boundaries. |
 
@@ -27,8 +27,17 @@ its setup event, collection protocols, and the side for an explicit collect.
 Use `{"kind":"flow","name":"tcp_clientssl_http"}` for one representative
 flow and its conditional steps. These results come from the typed
 `tcl-registry` dependency at the revision in the workspace's `tcl-lsp.rev`.
-They describe type-level relationships. To verify actual attachments or
-firing, obtain source-specific evidence separately.
+The result also links to the corresponding declaration in the immutable public
+[traffic-map repository][public-map]. The response identifies the typed registry
+as the source of its checked facts.
+
+Type implication and named factory inheritance answer different questions.
+A request for `{"kind":"factory_profile","name":"/Common/clientssl"}` returns
+`status: unknown` because the map does not publish a checked named hierarchy.
+A request for `{"kind":"observation","name":"trafficmap-lab-019"}` returns a
+pinned report reference. Read its build, configurations and provenance to
+understand the observation's scope. Both requests leave `facts` null. Verify
+actual attachments or firing with source-specific evidence.
 
 Call `sdk_guide` with `{"task":"recover_run"}` to find the journal owner,
 same-run calls and the wait and recovery contract in the SDK design.
@@ -36,3 +45,4 @@ same-run calls and the wait and recovery contract in the SDK design.
 [rust-sdk]: https://github.com/modelcontextprotocol/rust-sdk
 [current-mcp]: https://modelcontextprotocol.io/specification/2026-07-28/basic
 [legacy-mcp]: https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle
+[public-map]: https://github.com/bitwisecook/bigip-traffic-map/tree/7c3e8494cdb112b413f45801376494491c4caf23f20660163c87c8c765f378fd

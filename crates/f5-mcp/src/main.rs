@@ -1,4 +1,5 @@
 mod guidance;
+mod publication;
 mod traffic;
 
 use std::{
@@ -45,8 +46,9 @@ impl Server {
 
 #[tool_router]
 impl Server {
-    /// Look up a documented BIG-IP profile type, iRule event or representative flow chain.
-    /// The result identifies the pinned registry evidence and states its scope.
+    /// Look up a profile type, iRule event or representative flow chain. For a named
+    /// factory profile or scoped published observation, report the available evidence.
+    /// The result distinguishes checked facts from public source references.
     #[tool(annotations(
         read_only_hint = true,
         destructive_hint = false,
@@ -130,7 +132,11 @@ impl ServerHandler for Server {
             )));
         }
         let result = ReadResourceResult::new(vec![
-            ResourceContents::text(SCOPE, request.uri).with_mime_type("text/markdown"),
+            ResourceContents::text(
+                format!("{SCOPE}\n{}", publication::scope_links()),
+                request.uri,
+            )
+            .with_mime_type("text/markdown"),
         ]);
         let result = if uses_cache_hints(&context) {
             result

@@ -9,6 +9,8 @@ use tcl_registry::{
     profiles::ProfileRegistry,
 };
 
+use crate::publication;
+
 const REGISTRY_REVISION: &str = include_str!("../../../tcl-lsp.rev");
 
 #[derive(Deserialize, JsonSchema)]
@@ -17,14 +19,17 @@ enum Kind {
     Profile,
     Event,
     Flow,
+    FactoryProfile,
+    Observation,
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct TrafficQuery {
-    /// Profile type, iRule event, or representative flow chain.
+    /// A catalogue type, event or flow, a named factory profile, or a published observation report.
     kind: Kind,
-    /// Registry identifier, such as `CLIENTSSL`, `HTTP_REQUEST_DATA`, or `tcp_clientssl_http`.
+    /// For example `CLIENTSSL`, `HTTP_REQUEST_DATA`, `tcp_clientssl_http`,
+    /// `/Common/clientssl`, or `trafficmap-lab-019`.
     #[schemars(length(min = 1, max = 96))]
     name: String,
 }
@@ -44,17 +49,42 @@ impl TrafficMap {
 
     pub(crate) fn lookup(&self, query: &TrafficQuery) -> Result<Value, &'static str> {
         let name = &query.name;
-        if name.is_empty()
-            || name.len() > 96
-            || !name
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
-        {
-            return Err(
-                "Supply a registry identifier of 1–96 ASCII letters, numbers, underscores or hyphens.",
-            );
+        match query.kind {
+            Kind::FactoryProfile if !valid_factory_path(name) => {
+                return Err(
+                    "Supply a full factory profile path of up to 96 ASCII characters, such as /Common/clientssl.",
+                );
+            }
+            Kind::FactoryProfile => {}
+            _ if name.len() > 96 || !valid_identifier(name) => {
+                return Err(
+                    "Supply an identifier of 1–96 ASCII letters, numbers, underscores or hyphens.",
+                );
+            }
+            _ => {}
         }
         let (kind, path, facts) = match query.kind {
+            Kind::FactoryProfile => {
+                return Ok(json!({
+                    "status": "unknown",
+                    "kind": "factory_profile",
+                    "query": name,
+                    "facts": null,
+                    "scope": "Named factory inheritance requires build-specific profile evidence. The published profile table declares type implication, with no checked lookup for named defaults-from values.",
+                    "catalogue": publication::declaration("maps/profiles.rs"),
+                }));
+            }
+            Kind::Observation => {
+                let evidence = publication::observation(name);
+                return Ok(json!({
+                    "status": if evidence.is_some() { "published_reference" } else { "unknown" },
+                    "kind": "observation",
+                    "query": name,
+                    "facts": null,
+                    "evidence": evidence,
+                    "scope": "The public report records scoped traffic on its stated build and configurations. It is published as prose. The MCP has no checked observation rows or current runtime evidence for this query.",
+                }));
+            }
             Kind::Profile => ("profile", "profiles.rs", self.profile(name)),
             Kind::Event => ("event", "events.rs", self.event(name)),
             Kind::Flow => ("flow", "events.rs", self.flow(name)),
@@ -70,6 +100,7 @@ impl TrafficMap {
                 "definition": registry_source(path),
                 "eventCategories": registry_source("event_facts/generated.rs"),
             },
+            "catalogue": publication::declaration(&format!("maps/{path}")),
             "scope": "Type-level registry facts and representative chains. Configured attachments, factory profile inheritance, installed capabilities and actual firing require separate evidence.",
         }))
     }
@@ -128,6 +159,20 @@ impl TrafficMap {
             "notes": flow.notes,
         }))
     }
+}
+
+fn valid_identifier(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+}
+
+fn valid_factory_path(name: &str) -> bool {
+    let Some(path) = name.strip_prefix('/') else {
+        return false;
+    };
+    name.len() <= 96 && path.split_once('/').is_some() && path.split('/').all(valid_identifier)
 }
 
 fn registry_source(path: &str) -> String {
