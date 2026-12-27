@@ -5,7 +5,7 @@
 //!
 //! One checkout application is read by every route. The golden files record
 //! current behaviour, including its gaps, so that a move to adaptor views
-//! shows each difference. `docs/design/f5/f5-query-sources.md` explains them.
+//! shows each difference. `docs/design/f5/f5ctl-sources.md` explains them.
 //!
 //! Run with `F5Q_BLESS=1` to rewrite the golden files, then review the diff.
 
@@ -57,7 +57,7 @@ struct Run {
 }
 
 fn f5(args: &[&str], stdin: &[u8], home: &Path) -> Run {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(args)
         .env_remove("F5_HOST")
         .env_remove("F5_USER")
@@ -168,7 +168,7 @@ fn scf_ucs_and_qkview_answer_every_query_alike() {
 fn an_encrypted_ucs_answers_like_the_plain_one() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let run = |name: &str, passphrase: Option<&str>| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_f5-query"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_f5ctl"));
         command
             .args(["query", "--json", ".ltm.virtual[], .ltm.pool[]"])
             .arg(fixtures.join(name))

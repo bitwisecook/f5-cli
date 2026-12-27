@@ -3,7 +3,7 @@
 
 //! Behaviour tests for the `f5 encrypt-secrets` / `decrypt-secrets` verbs.
 //!
-//! Drives the built `f5-query` binary with a known F5 master key, a forced
+//! Drives the built `f5ctl` binary with a known F5 master key, a forced
 //! salt for deterministic output, and the round-trip / idempotency /
 //! key-source / edge-case assertions. The crypto known-answer + round-trip
 //! vectors themselves live in the `f5mku` unit tests; here we assert the
@@ -54,15 +54,15 @@ struct Run {
     stderr: String,
 }
 
-/// Run `f5-query` with `args`, clearing `$F5MKU` so the env never leaks a key
+/// Run `f5ctl` with `args`, clearing `$F5MKU` so the env never leaks a key
 /// into a test that means to omit one. `env` adds extra environment.
 fn run(args: &[&str], env: &[(&str, &str)]) -> Run {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_f5-query"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_f5ctl"));
     cmd.args(args).env_remove("F5MKU");
     for (k, v) in env {
         cmd.env(k, v);
     }
-    let out = cmd.output().expect("spawn f5-query");
+    let out = cmd.output().expect("spawn f5ctl");
     Run {
         code: out.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),

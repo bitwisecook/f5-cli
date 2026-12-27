@@ -15,7 +15,7 @@ fn saved_irule_report_gates_changes_and_rejects_invalid_baselines() {
     )
     .unwrap();
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_f5-query"))
+        Command::new(env!("CARGO_BIN_EXE_f5ctl"))
             .args(args)
             .output()
             .unwrap()

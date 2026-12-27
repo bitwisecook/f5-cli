@@ -2,14 +2,14 @@
 # Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 # SPDX-License-Identifier: MIT
 
-# Installer for the released `f5-query` CLI (installed as `f5`).
+# Installer for the released `f5ctl` CLI (installed as `f5ctl`).
 #
 # Detects the host OS (macOS, Debian/Ubuntu, RHEL/CentOS/Fedora, Arch,
 # Alpine), prompts for an install directory (scanning $PATH for writable
-# candidates), offers the optional tools `f5` shells out to, and optionally
+# candidates), offers the optional tools `f5ctl` shells out to, and optionally
 # writes shell completion.
 #
-# Before prompting, looks for an existing `f5` on $PATH and offers to
+# Before prompting, looks for an existing `f5ctl` on $PATH and offers to
 # update it in place. Does NOT use sudo: if a step needs root (installing
 # OS packages, writing to /usr/local/bin, ...) the script stops and prints
 # how to re-run as root, or how to avoid needing it.
@@ -500,7 +500,7 @@ Download the matching Windows release asset from https://github.com/$REPO/releas
                 OS=linux
             fi
             ;;
-        *) die "no prebuilt f5-query binaries are published for $(uname -sm 2>/dev/null || echo "$UNAME").
+        *) die "no prebuilt f5ctl binaries are published for $(uname -sm 2>/dev/null || echo "$UNAME").
 Supported installer platforms: macOS (x86_64, arm64) and Linux (x86_64, arm64, riscv64).
 Build and install from source: $SOURCE_BUILD_GUIDE" ;;
     esac
@@ -729,7 +729,7 @@ DEPS_PLAN_SSHPASS=0
 DEPS_PLAN_TSHARK=0
 
 plan_cli_runtime_dependencies() {
-    # Survey the external tools `f5` may shell out to, asking about each
+    # Survey the external tools `f5ctl` may shell out to, asking about each
     # missing one individually. The install itself runs in phase 3.
     [ "${F5Q_NO_DEPS:-0}" = "1" ] && return
 
@@ -748,17 +748,17 @@ plan_cli_runtime_dependencies() {
 
     if [ "$needs_ssh" = 1 ]; then
         _plan_one_dep ssh "REQUIRED" \
-            "f5 fetch downloads BIG-IP configs over SSH; without this, fetch will fail." \
+            "f5ctl fetch downloads BIG-IP configs over SSH; without this, fetch will fail." \
             && DEPS_PLAN_SSH=1
     fi
     if [ "$needs_sshpass" = 1 ]; then
         _plan_one_dep sshpass "optional" \
-            "fallback password auth for 'f5 fetch'; not needed if you use SSH keys." \
+            "fallback password auth for 'f5ctl fetch'; not needed if you use SSH keys." \
             && DEPS_PLAN_SSHPASS=1
     fi
     if [ "$needs_tshark" = 1 ]; then
         _plan_one_dep tshark "optional" \
-            "Wireshark CLI; powers 'f5 explain-flow --tshark', 'enrich-pcapng', and 'pcap-remap'." \
+            "Wireshark CLI; powers 'f5ctl explain-flow --tshark', 'enrich-pcapng', and 'pcap-remap'." \
             && DEPS_PLAN_TSHARK=1
     fi
 
@@ -1260,28 +1260,28 @@ find_on_path() {
 }
 
 # Match both the installer-owned name and the product's clap banner, so a
-# random executable named `f5` is never treated as ours.
+# random executable named `f5ctl` is never treated as ours.
 looks_like_ours() {
     f="$1"
     [ -f "$f" ] && [ -x "$f" ] || return 1
     case "$(basename "$f")" in
-        "f5${INSTALL_SUFFIX}" | "f5${INSTALL_SUFFIX}.exe")
+        "f5ctl${INSTALL_SUFFIX}" | "f5ctl${INSTALL_SUFFIX}.exe")
             LC_ALL=C grep -aq 'query F5 BIG-IP configs' "$f" ;;
         *) return 1 ;;
     esac
 }
 
 propose_update() {
-    # Offer to update an existing `f5` in place.
+    # Offer to update an existing `f5ctl` in place.
     [ "$PREFIX_EXPLICIT" = "1" ] && return
-    path="$(find_on_path "f5${INSTALL_SUFFIX}")" || return 0
+    path="$(find_on_path "f5ctl${INSTALL_SUFFIX}")" || return 0
     if ! looks_like_ours "$path"; then
-        warn "found 'f5${INSTALL_SUFFIX}' at $path but it is not a recognised f5-query installation"
+        warn "found 'f5ctl${INSTALL_SUFFIX}' at $path but it is not a recognised f5ctl installation"
         warn "picker will run as usual; the unrelated command will not be overwritten"
         return
     fi
-    log "found existing f5 at $path"
-    if ! ask_optout "Update existing f5 at $path (in place)? [Y/n]"; then
+    log "found existing f5ctl at $path"
+    if ! ask_optout "Update existing f5ctl at $path (in place)? [Y/n]"; then
         log "leaving $path alone; will pick a fresh install location"
         return
     fi
@@ -1310,12 +1310,12 @@ alias_in_rc() {
 }
 
 count_conflicts() {
-    # Count PATH entries and aliases that would shadow the installed `f5`.
+    # Count PATH entries and aliases that would shadow the installed `f5ctl`.
     conflicts=0
-    n="f5${INSTALL_SUFFIX}"
+    n="f5ctl${INSTALL_SUFFIX}"
     if other="$(find_on_path "$n")" && [ "$other" != "$PREFIX/$n" ]; then
         if looks_like_ours "$other"; then
-            warn "another f5-query '$n' is already at $other (will shadow $PREFIX/$n)"
+            warn "another f5ctl '$n' is already at $other (will shadow $PREFIX/$n)"
         else
             warn "an unrelated '$n' exists at $other (will shadow $PREFIX/$n)"
         fi
@@ -1334,21 +1334,21 @@ detect_conflicts() {
     [ "$conflicts" = 0 ] && return
 
     if [ -n "$INSTALL_SUFFIX" ]; then
-        log "applying F5Q_SUFFIX: the binary will install as f5${INSTALL_SUFFIX}"
+        log "applying F5Q_SUFFIX: the binary will install as f5ctl${INSTALL_SUFFIX}"
         return
     fi
     if ! tty_available; then
-        warn "(set F5Q_SUFFIX=-q to install as f5-q and avoid the shadow)"
+        warn "(set F5Q_SUFFIX=-q to install as f5ctl-q and avoid the shadow)"
         return
     fi
 
     if [ "$UI_BACKEND" != plain ]; then
         reply="$(ui_menu "A command-name conflict is already on PATH" 1 \
-            1 "keep — install as f5" \
-            2 "rename — install as f5-q" \
+            1 "keep — install as f5ctl" \
+            2 "rename — install as f5ctl-q" \
             3 "abort")" || reply=1
     else
-        print_prompt "$(printf '\nHow to proceed?\n  1) keep (install as f5; existing shadow remains)\n  2) rename (install as f5-q)\n  3) abort\n  selection [1]: ')"
+        print_prompt "$(printf '\nHow to proceed?\n  1) keep (install as f5ctl; existing shadow remains)\n  2) rename (install as f5ctl-q)\n  3) abort\n  selection [1]: ')"
         read_user_line || reply=1
     fi
     case "${reply:-1}" in
@@ -1360,7 +1360,7 @@ detect_conflicts() {
     case "$sel" in
         rename)
             INSTALL_SUFFIX="-q"
-            log "the binary will install as f5-q"
+            log "the binary will install as f5ctl-q"
             ;;
         abort)
             die "aborted: naming conflict not resolved"
@@ -1448,7 +1448,7 @@ plan_overwrite_check() {
     # An in-place update must not trip the "unrelated file" prompt (which
     # aborts non-interactive upgrades).
     looks_like_ours "$dst" && return 0
-    warn "$dst already exists and is not a recognised f5-query binary"
+    warn "$dst already exists and is not a recognised f5ctl binary"
     if ! ask_default_no "Overwrite $dst anyway? [y/N]"; then
         die "aborted: existing $dst is unrelated and overwrite declined.
 Re-run with F5Q_PREFIX=/other/dir, or remove $dst first."
@@ -1479,13 +1479,13 @@ write_target() {
 }
 
 install_f5() {
-    # Install the native `f5-query-<triple>` release binary as `f5`.
-    final_name="f5${INSTALL_SUFFIX}"
+    # Install the native `f5ctl-<triple>` release binary as `f5ctl`.
+    final_name="f5ctl${INSTALL_SUFFIX}"
     ensure_tag
-    triple="$(host_triple)" || die "no native f5-query binary for \
+    triple="$(host_triple)" || die "no native f5ctl binary for \
 $(uname -sm 2>/dev/null) — this platform has no published build."
-    asset="f5-query-${triple}"
-    log "resolved f5 -> $asset (tag $RESOLVED_TAG)"
+    asset="f5ctl-${triple}"
+    log "resolved f5ctl -> $asset (tag $RESOLVED_TAG)"
 
     tmpfile="$WORKDIR/$asset"
     download "$(asset_url "$asset")" "$tmpfile"
@@ -1497,7 +1497,7 @@ $(uname -sm 2>/dev/null) — this platform has no published build."
         warn "no checksum entry for $asset — installing unverified"
     fi
     write_target "$tmpfile" "$PREFIX/$final_name"
-    log "installed f5 -> $PREFIX/$final_name"
+    log "installed f5ctl -> $PREFIX/$final_name"
 }
 
 PATH_MARKER='# Added by f5q installer'
@@ -1541,33 +1541,33 @@ plan_completion() {
     # Front-loaded decision: install shell completion.
     [ "${F5Q_NO_COMP:-0}" = "1" ] && return
     [ -n "$INSTALL_SUFFIX" ] && {
-        log "shell completion: skipped (binary installs as f5${INSTALL_SUFFIX})"
+        log "shell completion: skipped (binary installs as f5ctl${INSTALL_SUFFIX})"
         return
     }
-    if ask "Install f5 shell completion for $SHELL_NAME? [Y/n]"; then
+    if ask "Install f5ctl shell completion for $SHELL_NAME? [Y/n]"; then
         WANT_COMP=1
     fi
 }
 
 install_completion() {
     [ "$WANT_COMP" = 1 ] || return 0
-    bin="$PREFIX/f5"
+    bin="$PREFIX/f5ctl"
     case "$SHELL_NAME" in
         bash)
             dir="$HOME/.local/share/bash-completion/completions"
-            comp_install "$bin" "$dir/f5" bash
-            log "bash completion -> $dir/f5"
+            comp_install "$bin" "$dir/f5ctl" bash
+            log "bash completion -> $dir/f5ctl"
             ;;
         zsh)
             dir="${ZDOTDIR:-$HOME}/.zsh/completions"
-            comp_install "$bin" "$dir/_f5" zsh
-            log "zsh completion -> $dir/_f5"
+            comp_install "$bin" "$dir/_f5ctl" zsh
+            log "zsh completion -> $dir/_f5ctl"
             log "ensure your .zshrc has: fpath=($dir \$fpath) && autoload -Uz compinit && compinit"
             ;;
         fish)
             dir="${XDG_CONFIG_HOME:-$HOME/.config}/fish/completions"
-            comp_install "$bin" "$dir/f5.fish" fish
-            log "fish completion -> $dir/f5.fish"
+            comp_install "$bin" "$dir/f5ctl.fish" fish
+            log "fish completion -> $dir/f5ctl.fish"
             ;;
         *)
             warn "no completion template for $SHELL_NAME — skipping"
@@ -1583,7 +1583,7 @@ comp_install() {
 }
 
 # Map the host OS/arch to the Rust target triple used in the per-triple native
-# release asset name (`f5-query-<triple>`; see .github/workflows/release.yml).
+# release asset name (`f5ctl-<triple>`; see .github/workflows/release.yml).
 # Prints the triple, or returns 1 for a platform without a published binary.
 host_triple_for() {
     _os="$1"
@@ -1620,7 +1620,7 @@ host_triple() {
 
 preflight_native_platform() {
     if ! triple="$(host_triple)"; then
-        die "no prebuilt f5-query binaries are published for $(uname -sm 2>/dev/null || echo unknown).
+        die "no prebuilt f5ctl binaries are published for $(uname -sm 2>/dev/null || echo unknown).
 Supported installer platforms: macOS (x86_64, arm64) and Linux (x86_64, arm64, riscv64).
 Build and install from source: $SOURCE_BUILD_GUIDE"
     fi
@@ -1659,7 +1659,7 @@ main() {
         need_root "write to ${PREFIX}" \
                   "pick a writable directory (e.g. F5Q_PREFIX=\$HOME/.local/bin)"
     fi
-    plan_overwrite_check "$PREFIX/f5${INSTALL_SUFFIX}"
+    plan_overwrite_check "$PREFIX/f5ctl${INSTALL_SUFFIX}"
 
     # === PHASE 2.5: pre-flight — abort with consolidated root message ===
     require_root_or_die
@@ -1673,7 +1673,7 @@ main() {
         printf 'Open a new shell, or run:  %sexport PATH="%s:$PATH"%s\n' \
                "$BOLD" "$PREFIX" "$RESET"
     fi
-    printf 'Verify:  %sf5%s --help%s\n' "$BOLD" "$INSTALL_SUFFIX" "$RESET"
+    printf 'Verify:  %sf5ctl%s --help%s\n' "$BOLD" "$INSTALL_SUFFIX" "$RESET"
 }
 
 if [ "${F5Q_INSTALLER_SOURCE_ONLY:-0}" != "1" ]; then

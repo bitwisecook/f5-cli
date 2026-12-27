@@ -49,7 +49,7 @@ platform_error="$(
     ) 2>&1
 )" && fail "unsupported native platform preflight unexpectedly succeeded"
 case "$platform_error" in
-    *"no prebuilt f5-query binaries"*"#build-from-source"*) : ;;
+    *"no prebuilt f5ctl binaries"*"#build-from-source"*) : ;;
     *) fail "unsupported platform error omitted the reason or source-build guide" ;;
 esac
 pass "unsupported platform fails with source-build guidance"
@@ -70,19 +70,19 @@ detect_ui_backend
 assert_eq "$UI_BACKEND" plain "headless UI fallback"
 pass "optional installer UI selection"
 
-# Only an executable named f5 carrying the f5-query banner is ours.
-printf '#!/bin/sh\n# Inspect, transform, and query F5 BIG-IP configs\n' > "$test_root/path-old/f5"
-printf '#!/bin/sh\necho unrelated\n' > "$test_root/path-new/f5"
+# Only an executable named f5ctl carrying the f5ctl banner is ours.
+printf '#!/bin/sh\n# Inspect, transform, and query F5 BIG-IP configs\n' > "$test_root/path-old/f5ctl"
+printf '#!/bin/sh\necho unrelated\n' > "$test_root/path-new/f5ctl"
 printf '#!/bin/sh\n# Inspect, transform, and query F5 BIG-IP configs\n' > "$test_root/path-new/other"
-chmod +x "$test_root/path-old/f5" "$test_root/path-new/f5" "$test_root/path-new/other"
+chmod +x "$test_root/path-old/f5ctl" "$test_root/path-new/f5ctl" "$test_root/path-new/other"
 INSTALL_SUFFIX=""
-looks_like_ours "$test_root/path-old/f5" || fail "the f5-query binary was not recognised"
-if looks_like_ours "$test_root/path-new/f5"; then fail "an unrelated f5 was claimed"; fi
+looks_like_ours "$test_root/path-old/f5ctl" || fail "the f5ctl binary was not recognised"
+if looks_like_ours "$test_root/path-new/f5ctl"; then fail "an unrelated f5ctl was claimed"; fi
 if looks_like_ours "$test_root/path-new/other"; then fail "a differently named file was claimed"; fi
-rm -f "$test_root/path-new/f5" "$test_root/path-new/other"
+rm -f "$test_root/path-new/f5ctl" "$test_root/path-new/other"
 pass "ownership recognition"
 
-# An existing f5 on PATH is offered for an in-place update.
+# An existing f5ctl on PATH is offered for an in-place update.
 update_prefix="$(
     PREFIX_EXPLICIT=0; F5Q_ASSUME_YES=1
     propose_update >/dev/null 2>&1
@@ -93,8 +93,15 @@ pass "existing installation updates in place"
 
 # The release binary installs as f5, verified against SHA256SUMS.
 release_root="$test_root/release"
-printf '#!/bin/sh\necho "f5-query 2.2.8"\n' > "$release_root/f5-query-x86_64-unknown-linux-gnu"
-(cd "$release_root" && sha256sum f5-query-x86_64-unknown-linux-gnu > SHA256SUMS)
+printf '#!/bin/sh\necho "f5ctl 2.2.8"\n' > "$release_root/f5ctl-x86_64-unknown-linux-gnu"
+(
+    cd "$release_root"
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum f5ctl-x86_64-unknown-linux-gnu
+    else
+        shasum -a 256 f5ctl-x86_64-unknown-linux-gnu
+    fi > SHA256SUMS
+)
 install_prefix="$test_root/install"
 if ! (
     PREFIX="$install_prefix"; INSTALL_SUFFIX=""; RESOLVED_TAG=v2.2.8
@@ -111,10 +118,10 @@ if ! (
     try_download() { fetch "$@"; }
     install_f5
 ) >/dev/null 2>&1; then
-    fail "f5 was not installed from the verified release"
+    fail "f5ctl was not installed from the verified release"
 fi
-assert_eq "$("$install_prefix/f5")" "f5-query 2.2.8" "installed binary"
-pass "release binary installs as f5 after verification"
+assert_eq "$("$install_prefix/f5ctl")" "f5ctl 2.2.8" "installed binary"
+pass "release binary installs as f5ctl after verification"
 
 rm -f "$WORKDIR"/SHA256SUMS*
 if (
@@ -127,7 +134,7 @@ if (
 ) >/dev/null 2>&1; then
     fail "a tampered binary was installed"
 fi
-[ ! -e "$test_root/tampered/f5" ] || fail "a tampered binary was written"
+[ ! -e "$test_root/tampered/f5ctl" ] || fail "a tampered binary was written"
 pass "checksum mismatch aborts before writing"
 
 rm -f "$WORKDIR"/SHA256SUMS*

@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 #[test]
 fn stdin_sarif_is_written_to_file_with_named_artifact_and_precise_region() {
     let output_path = std::env::temp_dir().join(format!("f5-sarif-{}.json", std::process::id()));
-    let mut child = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args([
             "irule",
             "lint",

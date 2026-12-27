@@ -6,7 +6,7 @@
 //! no edit at all) and the verb must exit with the documented code and
 //! write nothing to stdout.
 //!
-//! Runs the built `f5-query` binary against the committed `bigip.conf`
+//! Runs the built `f5ctl` binary against the committed `bigip.conf`
 //! fixture. Self-contained: every assertion is against a literal expected
 //! value in this file, not an external golden file.
 
@@ -24,18 +24,18 @@ fn conf() -> String {
         .into_owned()
 }
 
-/// Run `f5-query query ...`, asserting the exit code is in `ok_codes`, and
+/// Run `f5ctl query ...`, asserting the exit code is in `ok_codes`, and
 /// return stdout.
 fn run_query(args: &[&str], ok_codes: &[i32]) -> String {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("query")
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     let code = output.status.code().unwrap_or(-1);
     assert!(
         ok_codes.contains(&code),
-        "f5-query query {args:?} exited {code}\nstderr: {}",
+        "f5ctl query {args:?} exited {code}\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()

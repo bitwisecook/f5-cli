@@ -5,7 +5,7 @@
 //! plugins: mermaid / gantt / ascii-blocks) and the `--render-opt KEY=VALUE`
 //! wiring.
 //!
-//! Runs the built `f5-query` binary against the committed `bigip.conf`
+//! Runs the built `f5ctl` binary against the committed `bigip.conf`
 //! fixture and asserts stdout matches the captured golden output for
 //! `query ... --render ...`. Self-contained: no external tool runs at test
 //! time. Error cases assert stderr + exit code directly.
@@ -32,11 +32,11 @@ const GANTT_TSV: &str = "\"Jan 01 10:00:00\\t/Common/web\\tDOWN\\n\
      Jan 01 11:00:00\\t/Common/api\\tUP\"";
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("query")
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary")
+        .expect("failed to spawn f5ctl binary")
 }
 
 /// Assert stdout for `args` matches `golden` and the exit code is in
@@ -47,7 +47,7 @@ fn assert_stdout(golden: &str, ok_codes: &[i32], args: &[&str]) {
     let code = output.status.code().unwrap_or(-1);
     assert!(
         ok_codes.contains(&code),
-        "f5-query query {args:?} exited {code}\nstderr: {}",
+        "f5ctl query {args:?} exited {code}\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let actual = String::from_utf8_lossy(&output.stdout);

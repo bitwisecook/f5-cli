@@ -3,7 +3,7 @@
 > **Audience:** Developer / Maintainer
 > **Type:** Architecture
 
-This repository builds and publishes the native `f5-query` binary (crate `crates/f5q-cli`), a
+This repository builds and publishes the native `f5ctl` binary (crate `crates/f5q-cli`), a
 separate top-level binary from the `tcl` binary. It is a pure-Rust,
 `unsafe`-free binary, built around three layers:
 
@@ -37,9 +37,9 @@ separate top-level binary from the `tcl` binary. It is a pure-Rust,
    (`src/stats.rs`), and the graph-driven analyses `src/cleanup.rs` /
    `src/grep.rs`.  The `f5 query` DSL lives in its own crate,
    `f5q-rs/crates/f5q-query` (see
-   [`f5-query-dsl.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) for grammar, value
+   [`f5ctl-dsl.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) for grammar, value
    model, edit pipeline, and jq-compatibility notes, and
-   [`f5-query-dsl-builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md) for the
+   [`f5ctl-dsl-builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md) for the
    auto-generated per-function reference).  The verb handlers in
    `crates/f5q-cli/src/commands/` are thin shells over these two crates —
    they do file I/O and argument shaping, then hand the parsed
@@ -196,7 +196,7 @@ content survive the round-trip verbatim.
 ## File layout
 
 ```
-crates/f5q-cli/                          ← the `f5-query` binary crate
+crates/f5q-cli/                          ← the `f5ctl` binary crate
 ├── src/main.rs                       ← thin f5q_cli::run(args) entry point
 ├── src/cli.rs                        ← clap Command / IruleCommand tree
 ├── src/lib.rs                        ← run + dispatch (verb registry)

@@ -3,7 +3,7 @@
 
 //! Tests for `f5 enrich-wireshark` and `f5 enrich-pcapng`.
 //!
-//! Runs the built `f5-query` binary against a committed BIG-IP config
+//! Runs the built `f5ctl` binary against a committed BIG-IP config
 //! fixture and asserts its output against literal expected values written
 //! in this file:
 //!
@@ -58,11 +58,11 @@ struct Run {
 }
 
 fn run(verb: &str, args: &[&std::ffi::OsStr]) -> Run {
-    let out = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let out = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg(verb)
         .args(args)
         .output()
-        .expect("spawn f5-query");
+        .expect("spawn f5ctl");
     Run {
         code: out.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),

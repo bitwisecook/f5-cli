@@ -13,7 +13,7 @@ set -euo pipefail
 estate=${1:-$(dirname "$0")/shops.estate}
 
 # Use the command from the PATH. F5_QUERY can name a different one.
-f5=${F5_QUERY:-f5-query}
+f5=${F5_QUERY:-f5ctl}
 
 # Count the objects of every device. The command shows each device with its name.
 # If one device does not answer, the command shows a warning for it and

@@ -51,7 +51,7 @@ impl Estate {
     }
 
     fn run(&self, args: &[&str]) -> Run {
-        let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+        let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
             .args(args)
             .args(["--insecure", "--no-prompt"])
             .current_dir(&self.directory)
@@ -316,7 +316,7 @@ fn the_estate_example_reads_a_saved_configuration() {
     );
     let output = Command::new("bash")
         .arg(script)
-        .env("F5_QUERY", env!("CARGO_BIN_EXE_f5-query"))
+        .env("F5_QUERY", env!("CARGO_BIN_EXE_f5ctl"))
         .output()
         .unwrap();
     let text = String::from_utf8(output.stdout).unwrap();
@@ -361,7 +361,7 @@ fn an_encrypted_archive_needs_its_passphrase() {
     let estate = Estate::start("encrypted", "device lb-e -labels {archive secret.ucs}\n");
     std::fs::write(estate.directory.join("secret.ucs"), encrypted_ucs()).unwrap();
     let run = |variable: Option<&str>, input: &str| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_f5-query"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_f5ctl"));
         command.args(["stats", input, "--no-passphrase-prompt"]);
         if let Some(variable) = variable {
             command.args(["--passphrase-env", variable]);
@@ -490,7 +490,7 @@ fn the_json_of_a_device_hides_its_secrets() {
     }]);
     let device = https::Endpoint::start(&replies.to_string());
     let run = |more: &[&str]| {
-        let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+        let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
             .args(["pull", "monitor-http", "/Shop/m", "--json", "--no-prompt"])
             .args(["--host", "127.0.0.1", "--user", USER])
             .args(["--port", &device.port.to_string()])

@@ -8,10 +8,10 @@ use std::process::{Command, Output};
 const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/secrets.conf");
 
 fn run(args: &[&str]) -> Output {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(args)
         .output();
-    output.expect("f5-query starts")
+    output.expect("f5ctl starts")
 }
 
 fn text(args: &[&str]) -> String {

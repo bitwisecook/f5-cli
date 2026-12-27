@@ -3,7 +3,7 @@
 
 //! Differential tests for the `f5 registry-dump` verb.
 //!
-//! Runs the built `f5-query` binary and asserts stdout against structural
+//! Runs the built `f5ctl` binary and asserts stdout against structural
 //! expectations (exit code, canonical JSON shape, expected keys/prefixes).
 //! Self-contained: no external tool runs at test time, and no golden fixtures
 //! are read from disk.
@@ -11,10 +11,10 @@
 use std::process::Command;
 
 fn run_f5(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary")
+        .expect("failed to spawn f5ctl binary")
 }
 
 #[test]

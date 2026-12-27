@@ -31,17 +31,17 @@ case "$target" in
     *) extension= ;;
 esac
 
-binary="target/$target/release/f5-query$extension"
+binary="target/$target/release/f5ctl$extension"
 case "$target" in
     riscv64gc-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.35 "$binary" ;;
     *-unknown-linux-gnu) bash scripts/verify-glibc-baseline.sh 2.28 "$binary" ;;
 esac
 # macOS bash 3.2 treats an empty "${runner[@]}" as unset under `set -u`.
 reported=$(${runner[@]+"${runner[@]}"} "$binary" --version)
-if [[ -n "${F5Q_RELEASE_TAG:-}" && "$reported" != "f5-query ${F5Q_RELEASE_TAG#v}" ]]; then
+if [[ -n "${F5Q_RELEASE_TAG:-}" && "$reported" != "f5ctl ${F5Q_RELEASE_TAG#v}" ]]; then
     printf 'Release tag %s does not match the binary version %s\n' "$F5Q_RELEASE_TAG" "$reported" >&2
     exit 1
 fi
 
 mkdir -p dist
-cp "$binary" "dist/f5-query-$target$extension"
+cp "$binary" "dist/f5ctl-$target$extension"

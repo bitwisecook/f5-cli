@@ -4,7 +4,7 @@
 [package]
 name = "f5q-cli"
 publish.workspace = true
-description = "The `f5-query` BIG-IP / iRules CLI"
+description = "The `f5ctl` BIG-IP / iRules CLI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ repository.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "f5-query"
+name = "f5ctl"
 path = "src/main.rs"
 
 [dependencies]

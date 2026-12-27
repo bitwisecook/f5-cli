@@ -1,7 +1,7 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 // SPDX-License-Identifier: MIT
 
-//! `clap` derive definitions for the `f5-query` CLI command tree.
+//! `clap` derive definitions for the `f5ctl` CLI command tree.
 //!
 //! Covers every verb (including the `irule` verb group). Verb names map to
 //! kebab-cased variant names; aliases map to `visible_aliases`.
@@ -17,8 +17,8 @@ use clap::{Args, Parser, Subcommand};
 /// jq-flavoured BIG-IP / iRules query and rewrite CLI.
 #[derive(Debug, Parser)]
 #[command(
-    name = "f5-query",
-    bin_name = "f5-query",
+    name = "f5ctl",
+    bin_name = "f5ctl",
     version = env!("CARGO_PKG_VERSION"),
     about = "Inspect, transform, and query F5 BIG-IP configs and iRules.",
     disable_help_subcommand = true,

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 // SPDX-License-Identifier: MIT
 
-//! Differential tests for the native `f5-query` CLI.
+//! Differential tests for the native `f5ctl` CLI.
 //!
 //! Runs the built binary on committed fixtures and asserts stdout matches the
 //! captured golden output. Only verbs whose engine is implemented
@@ -14,17 +14,17 @@ fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
 
-/// Run f5-query, returning stdout. `diff` exits 1 when there are changes, so
+/// Run f5ctl, returning stdout. `diff` exits 1 when there are changes, so
 /// callers pass the set of acceptable exit codes.
 fn run_f5_codes(args: &[&str], ok_codes: &[i32]) -> Vec<u8> {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     let code = output.status.code().unwrap_or(-1);
     assert!(
         ok_codes.contains(&code),
-        "f5-query {args:?} exited {code}\nstderr: {}",
+        "f5ctl {args:?} exited {code}\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     output.stdout
@@ -147,15 +147,15 @@ fn explain_virtual_json() {
 /// optionally with `F5_UCS_PASSPHRASE` set for an encrypted archive.
 fn assert_extract_matches(args: &[&str], passphrase: Option<&str>, golden: &str) {
     let expected = std::fs::read(fixtures_dir().join(golden)).expect("read golden");
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_f5-query"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_f5ctl"));
     cmd.args(args);
     if let Some(p) = passphrase {
         cmd.env("F5_UCS_PASSPHRASE", p);
     }
-    let output = cmd.output().expect("failed to spawn f5-query binary");
+    let output = cmd.output().expect("failed to spawn f5ctl binary");
     assert!(
         output.status.success(),
-        "f5-query {args:?} failed\nstderr: {}",
+        "f5ctl {args:?} failed\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(
@@ -240,7 +240,7 @@ fn completion_registers_the_installed_name() {
     let installed = dir.join(format!("f5{}", std::env::consts::EXE_SUFFIX));
     // A copy is open for writing while another test starts a process, which then
     // keeps the file busy.
-    std::fs::hard_link(env!("CARGO_BIN_EXE_f5-query"), &installed).expect("link binary");
+    std::fs::hard_link(env!("CARGO_BIN_EXE_f5ctl"), &installed).expect("link binary");
     let output = Command::new(&installed)
         .args(["completion", "bash"])
         .output()
@@ -249,7 +249,7 @@ fn completion_registers_the_installed_name() {
     assert!(output.status.success());
     let script = String::from_utf8_lossy(&output.stdout);
     assert!(script.contains("complete -F _f5 "), "{script}");
-    assert!(!script.contains("_f5-query"), "{script}");
+    assert!(!script.contains("_f5ctl"), "{script}");
 }
 
 /// BIG-IP merges the two definitions, so the pool and both profiles are in use.
@@ -261,7 +261,7 @@ fn cleanup_keeps_what_a_second_definition_uses() {
     let deletes: Vec<_> = script.lines().filter(|l| l.starts_with("delete")).collect();
     assert_eq!(deletes, ["delete ltm pool /Shop/spare"]);
 
-    let query = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let query = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(["query", ".ltm.virtual[] | refs(.)", input])
         .output()
         .unwrap();

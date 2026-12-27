@@ -1,6 +1,6 @@
 # F5 CLI
 
-`f5-query` queries BIG-IP configuration files and archives, lints iRules,
+`f5ctl` queries BIG-IP configuration files and archives, lints iRules,
 explains captured traffic, and works with a BIG-IP through the managed
 appliance adapter. It uses the [F5Q](https://github.com/bitwisecook/f5q-rs)
 query language.
@@ -11,15 +11,16 @@ query language.
 
 ## Install
 
-This repository has no release yet. Until it does, install from the
-[f5q-rs releases](https://github.com/bitwisecook/f5q-rs/releases). The
-installer in `scripts/install/` ships with each release from here.
+Install a build for your platform from the
+[f5-cli releases](https://github.com/bitwisecook/f5-cli/releases).
+The release installer puts `f5ctl` on your `PATH`.
+Version 2.2.8 used the command name `f5` and the asset prefix `f5-query-`.
 
 ```sh
-f5-query query '.ltm.pool | keys' bigip.conf
-f5-query irule lint example.irule
-f5-query stats bigip://reader@192.0.2.1
-f5-query cleanup estate:shops.estate
+f5ctl query '.ltm.pool | keys' bigip.conf
+f5ctl irule lint example.irule
+f5ctl stats bigip://reader@192.0.2.1
+f5ctl cleanup estate:shops.estate
 ```
 
 Each command that reads a configuration takes a file, an archive, a live device

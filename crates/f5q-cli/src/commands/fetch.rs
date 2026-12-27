@@ -159,7 +159,7 @@ fn rest_answers(creds: &Credentials, args: &FetchArgs) -> Result<bool, String> {
 /// Build the remote artefact name for a fetch started at `fetched_at`.
 ///
 /// Millisecond (not second) resolution plus the calling process's PID: two
-/// fetches against the same device — each `f5-query` invocation is its own
+/// fetches against the same device — each `f5ctl` invocation is its own
 /// process — started within the same millisecond would otherwise still
 /// derive the identical remote filename and one save/download could clobber
 /// or read the other's artefact.
@@ -315,7 +315,7 @@ mod tests {
 
     #[test]
     fn fetch_artefact_name_embeds_the_process_id() {
-        // Distinguishes concurrent `f5-query` invocations (separate
+        // Distinguishes concurrent `f5ctl` invocations (separate
         // processes) that land in the same millisecond, e.g. a fast batch
         // launch of several fetches.
         let name = fetch_artefact_name(Timestamp::now());

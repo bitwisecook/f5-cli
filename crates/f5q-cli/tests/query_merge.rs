@@ -33,15 +33,15 @@ fn fixture(name: &str) -> String {
     fixtures_dir().join(name).to_string_lossy().into_owned()
 }
 
-/// Run `f5-query query ...`, returning `(stdout + stderr, exit_code)`. Merge
+/// Run `f5ctl query ...`, returning `(stdout + stderr, exit_code)`. Merge
 /// goldens cover both a stdout case (enumeration) and a stderr case (the
 /// collision refusal), so we compare the combined stream.
 fn run_query(args: &[&str]) -> (String, i32) {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("query")
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     let code = output.status.code().unwrap_or(-1);
     let mut combined = String::from_utf8_lossy(&output.stdout).into_owned();
     combined.push_str(&String::from_utf8_lossy(&output.stderr));
@@ -57,7 +57,7 @@ fn assert_merge(golden: &str, ok_codes: &[i32], args: &[&str]) {
     let (actual, code) = run_query(args);
     assert!(
         ok_codes.contains(&code),
-        "f5-query query {args:?} exited {code}\noutput: {actual}"
+        "f5ctl query {args:?} exited {code}\noutput: {actual}"
     );
     assert_eq!(
         actual, expected,

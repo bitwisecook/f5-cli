@@ -8,7 +8,7 @@ fn config_datagroup_advice_is_ranged_and_respects_suppression() {
     let file = std::env::temp_dir().join(format!("f5-uri-group-{}.conf", std::process::id()));
     let source = "#TMSH-VERSION: 21.1.0.1\nltm data-group internal /Common/routes {\n type string\n records {\n  /api/ { data app }\n }\n}\n# café\nltm rule /Common/router {\n when HTTP_REQUEST {\n  if {[class match [HTTP::uri] starts_with /Common/routes]} { return }\n  if {[lsearch -exact [class names /Common/routes] [HTTP::path]] >= 0} { return }\n }\n}\n";
     let run = |extra: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_f5-query"))
+        Command::new(env!("CARGO_BIN_EXE_f5ctl"))
             .args(["irule", "lint", "--format", "json", "--fail-on", "none"])
             .args(extra)
             .arg(&file)
@@ -96,7 +96,7 @@ fn config_header_release_controls_normalized_uri_advice() {
             "#TMSH-VERSION: {version}\nltm rule /Common/router {{\n when HTTP_REQUEST {{\n  set whole [URI::query [HTTP::path -normalized]]\n  set named [URI::query [HTTP::path -normalized] mode]\n }}\n}}\n"
         );
         std::fs::write(&file, source).unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+        let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
             .args(["irule", "lint", "--format", "json", "--fail-on", "none"])
             .arg(&file)
             .output()

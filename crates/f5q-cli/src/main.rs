@@ -1,7 +1,7 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 // SPDX-License-Identifier: MIT
 
-//! Native `f5-query` CLI binary entry point.
+//! Native `f5ctl` CLI binary entry point.
 //!
 //! Thin-main-over-lib (same pattern as `tcl-lsp-server` / `tcl-cli`): all
 //! parsing and dispatch lives in [`f5q_cli`].

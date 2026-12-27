@@ -20,12 +20,12 @@ fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
 
-/// Run `f5-query`, asserting the exit code and returning stdout/stderr.
+/// Run `f5ctl`, asserting the exit code and returning stdout/stderr.
 fn run(args: &[&str]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     (
         output.status.code().unwrap_or(-1),
         String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -332,7 +332,7 @@ fn repeated_stdin_retains_the_first_document_and_version_uses_only_file_headers(
         ("#TMSH-VERSION: 21.1.0.1\n#TMSH-VERSION: 21.1.0.2\n", false),
         ("", false),
     ] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
             .args(["validate", "-", "-", "--format", "json"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

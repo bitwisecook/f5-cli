@@ -1,10 +1,10 @@
-# `f5 query` — Comprehensive Reference Manual
+# `f5ctl query` — Comprehensive Reference Manual
 
-The complete reference for the `f5 query` DSL, organised by topic.
+The complete reference for the `f5ctl query` DSL, organised by topic.
 Each section carries a stable `{#anchor-id}` so external tools (the
 MCP server, AI skills, IDE quick-lookups) can deep-link one concept.
 
-`f5 query --help-manual` emits the generated trio — grammar, the
+`f5ctl query --help-manual` emits the generated trio — grammar, the
 builtin *metadata* catalogue (name / category / arity / flags), and the
 cookbook.  This file is the curated companion that adds the operational
 context, the probe / audit taxonomy, and the F5 KB cross-references the
@@ -36,9 +36,9 @@ generated content can't carry; per-function prose lives in
 
 ## Grammar {#grammar}
 
-`f5 query` is a jq-flavoured language whose grammar is documented
+`f5ctl query` is a jq-flavoured language whose grammar is documented
 in detail in [`docs/references/f5_query/dsl.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md).
-The shipped CLI emits the same grammar via `f5 query --help-dsl`.
+The shipped CLI emits the same grammar via `f5ctl query --help-dsl`.
 Highlights below; see the linked reference for the full EBNF.
 
 ```
@@ -161,12 +161,12 @@ collection — wrap it: `[.ltm.virtual[].name] | sort`.
 The full alphabetical catalogue lives in
 [`docs/references/f5_query/builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md), hand-written
 prose over the registry in `crates/f5q-query/src/builtins/`;
-`cargo xtask f5-query-builtins-doc --check` gates the set of names.
-`f5 query --help-builtins` emits a metadata-only summary from the
+`cargo xtask f5ctl-builtins-doc --check` gates the set of names.
+`f5ctl query --help-builtins` emits a metadata-only summary from the
 same registry (name / category / arity / flags, not the prose).
 Each builtin has its own anchor in `builtins.md` — to look one up:
 
-- `f5 query --help-builtins NAME` — that builtin's metadata from the
+- `f5ctl query --help-builtins NAME` — that builtin's metadata from the
   CLI.
 - `docs/references/f5_query/builtins.md#NAME` — the full prose +
   examples, in the Markdown file.
@@ -198,7 +198,7 @@ Major families:
 
 ## Network probes {#network-probes}
 
-Most probes need `f5 query --enable-probes` (the gate keeps
+Most probes need `f5ctl query --enable-probes` (the gate keeps
 read-only queries from accidentally reaching out) — `dns` /
 `rev_dns` are the exception, ungated as benign name resolution.
 Probe results are **not** cached or memoised — each call is a fresh
@@ -400,7 +400,7 @@ estate step by step. It uses a saved configuration, so it runs without a device.
 
 ## External inputs {#external-inputs}
 
-Beyond `bigip.conf` / SCF files, `f5 query` reads structured
+Beyond `bigip.conf` / SCF files, `f5ctl query` reads structured
 external sources that bind into the DSL as named roots:
 
 | Builtin | Format |
@@ -413,7 +413,7 @@ external sources that bind into the DSL as named roots:
 CLI form for binding to a named root:
 
 ```
-f5 query --name dc1=dc1-bigip.conf --name pcap=net-pcap.json \
+f5ctl query --name dc1=dc1-bigip.conf --name pcap=net-pcap.json \
   '$dc1.ltm.virtual[] | $pcap.connections[. == .name]' \
   bigip.conf
 ```
@@ -435,7 +435,7 @@ f5 query --name dc1=dc1-bigip.conf --name pcap=net-pcap.json \
 
 ## Mutating queries {#mutating-queries}
 
-`f5 query` is dry-run by default.  Mutating queries (`=`, `|=`,
+`f5ctl query` is dry-run by default.  Mutating queries (`=`, `|=`,
 `+=`, `-=`, `rename(...)`, `rename_partition(...)`, etc.) print
 a unified diff; pass `--write` to commit to stdout or
 `--in-place` to overwrite.
@@ -479,8 +479,8 @@ expanded form.  Quick lookup table:
 
 ## Examples {#examples}
 
-[`docs/f5-query-examples.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/f5-query-examples.md) is the
-worked cookbook; `f5 query --help-examples` prints the short one-liner
+[`docs/f5ctl-examples.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/f5ctl-examples.md) is the
+worked cookbook; `f5ctl query --help-examples` prints the short one-liner
 set, and every builtin carries its own example block in
 [`builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md).  The KCS HOW-TOs cover the long-form
 recipes:
@@ -503,19 +503,19 @@ recipes:
 - [`docs/references/f5_query/f5-kb-monitor-articles.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/f5-kb-monitor-articles.md)
   — F5 KB articles cross-referenced by the cert / monitor probe
   guidance.
-- the `f5-query` AI skill that turns natural-language questions into
+- the `f5ctl` AI skill that turns natural-language questions into
   DSL queries (exposed as a native `tcl-mcp` MCP tool).
 
 ## Programmatic access
 
-- `f5 query --help-dsl` — grammar reference.
-- `f5 query --help-builtins [NAME]` — every builtin (or one named
+- `f5ctl query --help-dsl` — grammar reference.
+- `f5ctl query --help-builtins [NAME]` — every builtin (or one named
   function): category, arity, dispatch flags.  Metadata only; the
   prose is in [`builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md).
-- `f5 query --help-examples` — the one-liner cookbook.
-- `f5 query --help-inputs` / `--help-renderers` — the registered
+- `f5ctl query --help-examples` — the one-liner cookbook.
+- `f5ctl query --help-inputs` / `--help-renderers` — the registered
   `--input` formats and `--render` plugins.
-- `f5 query --help-manual` — grammar + builtins + examples
+- `f5ctl query --help-manual` — grammar + builtins + examples
   concatenated.
 
 The native `tcl-mcp` MCP server wraps the same registry, so agent
@@ -528,7 +528,7 @@ audit queries have something real to talk to.
 
 ### Sample SCF / conf fragments {#sample-configs}
 
-Drop these into a file and feed it to `f5 query` for any of the
+Drop these into a file and feed it to `f5ctl query` for any of the
 examples below.  Every fragment is valid SCF syntax; combine them
 in any order.
 
@@ -727,7 +727,7 @@ cat server.crt intermediate.crt root.crt > chain.pem
 # cert_load("chain.pem") returns [leaf, intermediate, root]
 ```
 
-**Inspect a cert from the shell (matches the `f5 query` shape):**
+**Inspect a cert from the shell (matches the `f5ctl query` shape):**
 
 ```sh
 openssl x509 -in server.crt -noout -subject -issuer -dates -fingerprint -sha256
@@ -778,14 +778,14 @@ sleep 1
 # 3. Query: confirm the cert the server is serving is the one on disk.
 #    (`--enable-probes` needs a config argument even when the query
 #    never touches it.)
-f5 query --enable-probes '
+f5ctl query --enable-probes '
   x509_eq(cert_load("/tmp/test.crt"),
           tls_handshake("127.0.0.1", 8443).peer_cert)
 ' /tmp/lab.conf
 # => true
 
 # 4. Inspect the live cert's full shape:
-f5 query --enable-probes --json '
+f5ctl query --enable-probes --json '
   tls_handshake("127.0.0.1", 8443).peer_cert
 ' /tmp/lab.conf
 

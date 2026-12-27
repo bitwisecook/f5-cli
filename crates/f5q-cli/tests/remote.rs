@@ -5,7 +5,7 @@
 //!
 //! These verbs talk to a *live* BIG-IP, so the transport itself cannot be
 //! golden-tested offline. The byte-testable surfaces are exercised here
-//! against the built `f5-query` binary:
+//! against the built `f5ctl` binary:
 //!
 //! - `push --dry-run`: the request summary on stderr + the JSON payload body
 //!   on stdout, asserted for the `fullPath`-vs-`name` target-selection
@@ -35,10 +35,10 @@ fn payload() -> String {
         .into_owned()
 }
 
-/// Run `f5-query <args…>` with the `F5_*` env scrubbed and `env_extra` applied,
+/// Run `f5ctl <args…>` with the `F5_*` env scrubbed and `env_extra` applied,
 /// returning `(stdout, stderr, exit_code)`.
 fn run(args: &[&str], env_extra: &[(&str, &str)]) -> (String, String, i32) {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_f5-query"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_f5ctl"));
     cmd.args(args);
     // Scrub every credential env var so the host environment cannot leak in.
     for var in [
@@ -58,7 +58,7 @@ fn run(args: &[&str], env_extra: &[(&str, &str)]) -> (String, String, i32) {
         status,
         stdout,
         stderr,
-    } = cmd.output().expect("failed to spawn f5-query binary");
+    } = cmd.output().expect("failed to spawn f5ctl binary");
     (
         String::from_utf8_lossy(&stdout).into_owned(),
         String::from_utf8_lossy(&stderr).into_owned(),

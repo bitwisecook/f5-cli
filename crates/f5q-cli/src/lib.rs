@@ -1,7 +1,7 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 // SPDX-License-Identifier: MIT
 
-//! The `f5-query` BIG-IP / iRules CLI.
+//! The `f5ctl` BIG-IP / iRules CLI.
 //!
 //! Owns the `clap` command tree (the verb registry and the `irule` verb
 //! group), plus dispatch into the BIG-IP engine crates (`bigip-conf`,
@@ -59,7 +59,7 @@ fn run_on_generous_stack(command: Command) -> anyhow::Result<u8> {
     std::thread::Builder::new()
         .stack_size(WORKER_STACK_SIZE)
         .spawn(move || dispatch(&command))
-        .expect("failed to spawn the f5-query CLI worker thread")
+        .expect("failed to spawn the f5ctl CLI worker thread")
         .join()
         .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
 }
@@ -486,7 +486,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
 }
 
 /// The command name completions register for: the name this binary was run
-/// as, so an install named `f5` completes `f5` rather than `f5-query`.
+/// as, so a custom install name completes the name the shell runs.
 fn completion_command_name(argv0: Option<&std::ffi::OsStr>) -> String {
     let file_name = argv0
         .map(std::path::Path::new)
@@ -502,7 +502,7 @@ fn completion_command_name(argv0: Option<&std::ffi::OsStr>) -> String {
         {
             name.to_owned()
         }
-        _ => "f5-query".to_owned(),
+        _ => "f5ctl".to_owned(),
     }
 }
 
@@ -708,22 +708,19 @@ mod completion_name_tests {
             "f5"
         );
         assert_eq!(
-            completion_command_name(Some(OsStr::new("C:/tools/f5-query.exe"))),
-            "f5-query"
+            completion_command_name(Some(OsStr::new("C:/tools/f5ctl.exe"))),
+            "f5ctl"
         );
-        assert_eq!(
-            completion_command_name(Some(OsStr::new("f5-query"))),
-            "f5-query"
-        );
+        assert_eq!(completion_command_name(Some(OsStr::new("f5ctl"))), "f5ctl");
     }
 
     #[test]
     fn falls_back_to_the_canonical_name() {
-        assert_eq!(completion_command_name(None), "f5-query");
-        assert_eq!(completion_command_name(Some(OsStr::new(""))), "f5-query");
+        assert_eq!(completion_command_name(None), "f5ctl");
+        assert_eq!(completion_command_name(Some(OsStr::new(""))), "f5ctl");
         assert_eq!(
             completion_command_name(Some(OsStr::new("/tmp/bad name"))),
-            "f5-query"
+            "f5ctl"
         );
     }
 }

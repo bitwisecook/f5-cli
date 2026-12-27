@@ -43,15 +43,15 @@ fn fixture(name: &str) -> String {
 }
 
 fn run_query(args: &[&str], ok_codes: &[i32]) -> String {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("query")
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     let code = output.status.code().unwrap_or(-1);
     assert!(
         ok_codes.contains(&code),
-        "f5-query query {args:?} exited {code}\nstderr: {}",
+        "f5ctl query {args:?} exited {code}\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -310,7 +310,7 @@ fn load_f5log() {
 
 /// Run an erroring invocation and assert exit code + stderr substring.
 fn assert_error(args: &[&str], code: i32, stderr_contains: &str) {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("query")
         .args(args)
         .output()

@@ -23,10 +23,10 @@ fn conf() -> String {
 #[test]
 fn unknown_include_kind_errors() {
     let conf = conf();
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(["tmsh", &conf, "--include", "bogus"])
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     assert_eq!(output.status.code(), Some(2));
     let err = String::from_utf8_lossy(&output.stderr);
     assert!(

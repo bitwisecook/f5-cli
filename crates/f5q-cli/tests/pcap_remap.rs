@@ -4,7 +4,7 @@
 //! Differential tests for the `f5 pcap-remap` verb — the PCAP IP-remap
 //! engine (`bigip-conf::pcap_remap`).
 //!
-//! Runs the built `f5-query` binary against committed, hand-emitted libpcap and
+//! Runs the built `f5ctl` binary against committed, hand-emitted libpcap and
 //! PCAPNG fixtures plus a redaction `.map`, and asserts the OUTPUT capture is
 //! byte-for-byte identical to the captured golden output. Also covers the
 //! stderr summary line, the `--list-schemas` stdout, and the
@@ -59,11 +59,11 @@ struct Run {
 }
 
 fn run(args: &[&std::ffi::OsStr]) -> Run {
-    let out = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let out = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("pcap-remap")
         .args(args)
         .output()
-        .expect("spawn f5-query");
+        .expect("spawn f5ctl");
     Run {
         code: out.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),

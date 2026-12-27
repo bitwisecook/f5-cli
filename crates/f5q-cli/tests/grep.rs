@@ -3,7 +3,7 @@
 
 //! Differential tests for `f5 grep` (alias `related`).
 //!
-//! Runs the built `f5-query` binary on the committed `bigip.conf` fixture and
+//! Runs the built `f5ctl` binary on the committed `bigip.conf` fixture and
 //! asserts stdout matches the captured golden output for `grep …`. The fixture
 //! is the same drift-free config the other BIG-IP verbs use, so the grep
 //! reference graph inherits their stability.
@@ -32,7 +32,7 @@ fn normalise_fixture_uri(s: &str) -> String {
     re.replace_all(s, "file://__FIXTURES__/").into_owned()
 }
 
-/// Run `f5-query grep <args> <fixture>` and assert stdout equals the golden.
+/// Run `f5ctl grep <args> <fixture>` and assert stdout equals the golden.
 /// `grep` exits 0 on a match and 1 on no match, so both are accepted.
 fn assert_grep_matches(args: &[&str], golden: &str) {
     let conf = fixtures_dir().join("bigip.conf");
@@ -40,14 +40,14 @@ fn assert_grep_matches(args: &[&str], golden: &str) {
     full.extend(args.iter().map(|s| (*s).to_owned()));
     full.push(conf.to_string_lossy().into_owned());
 
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(&full)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     let code = output.status.code().unwrap_or(-1);
     assert!(
         code == 0 || code == 1,
-        "f5-query {full:?} exited {code}\nstderr: {}",
+        "f5ctl {full:?} exited {code}\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
 

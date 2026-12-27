@@ -4,7 +4,7 @@
 //! Tests for the `f5 explain-flow` verb (static path) — the PCAP flow tracer
 //! (`bigip-conf::flow` + the `explain_flow` driver).
 //!
-//! Runs the built `f5-query` binary against a committed libpcap fixture plus
+//! Runs the built `f5ctl` binary against a committed libpcap fixture plus
 //! small `bigip.conf` variants, and asserts on specific substrings of stdout
 //! / the `--json` output. The binary runs with its working directory set to
 //! the fixtures dir and bare filenames, so output is path-stable across
@@ -21,17 +21,17 @@ fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
 
-/// Run `f5-query explain-flow <pcap> <conf> [extra…]` from the fixtures dir,
+/// Run `f5ctl explain-flow <pcap> <conf> [extra…]` from the fixtures dir,
 /// returning `(stdout, exit_code)`.
 fn run_with(pcap: &str, conf: &str, extra: &[&str]) -> (Vec<u8>, i32) {
-    let out = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let out = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .current_dir(fixtures_dir())
         .arg("explain-flow")
         .arg(pcap)
         .arg(conf)
         .args(extra)
         .output()
-        .expect("run f5-query explain-flow");
+        .expect("run f5ctl explain-flow");
     (out.stdout, out.status.code().unwrap_or(-1))
 }
 

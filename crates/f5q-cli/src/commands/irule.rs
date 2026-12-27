@@ -84,7 +84,7 @@ struct LoadedIrules {
 /// otherwise `foo.irules` would be parsed as a BIG-IP config instead of an
 /// iRule. `tcl` is
 /// added on top because the catalogue deliberately leaves the generic extension
-/// unowned (content decides the dialect there), while `f5-query irule` is
+/// unowned (content decides the dialect there), while `f5ctl irule` is
 /// already in iRules context by the time it reads a file.
 fn irule_suffixes() -> &'static [&'static str] {
     static SUFFIXES: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();

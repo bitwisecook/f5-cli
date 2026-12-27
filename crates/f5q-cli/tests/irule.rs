@@ -3,7 +3,7 @@
 
 //! Behavioural tests for the `f5 irule` verb group.
 //!
-//! Runs the built `f5-query` binary against committed `.irule` / `.conf`
+//! Runs the built `f5ctl` binary against committed `.irule` / `.conf`
 //! fixtures and asserts exit codes and error/usage text for cases that don't
 //! depend on comparing full stdout against a captured golden file (input
 //! validation and `--help` for every sub). Self-contained: no external tool
@@ -25,12 +25,12 @@ fn fixture(name: &str) -> String {
     fixtures_dir().join(name).to_string_lossy().into_owned()
 }
 
-/// Run `f5-query <args…>`; return `(code, stdout, stderr)`.
+/// Run `f5ctl <args…>`; return `(code, stdout, stderr)`.
 fn run(args: &[&str]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .args(args)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     (
         output.status.code().unwrap_or(-1),
         String::from_utf8_lossy(&output.stdout).into_owned(),

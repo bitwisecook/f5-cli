@@ -1,6 +1,6 @@
 # One configuration from each source
 
-These files feed the source tests in `crates/f5q-cli/tests/sources.rs` and the field inventory in `crates/f5q-query`. [What each source gives](../../docs/design/f5/f5-query-sources.md) explains the results.
+These files feed the source tests in `crates/f5q-cli/tests/sources.rs` and the field inventory in `crates/f5q-query`. [What each source gives](../../docs/design/f5/f5ctl-sources.md) explains the results.
 
 | File | Contents | Origin |
 | --- | --- | --- |

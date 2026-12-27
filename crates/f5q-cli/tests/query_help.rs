@@ -3,7 +3,7 @@
 
 //! Byte-for-byte tests for the static `f5 query` help surfaces.
 //!
-//! Runs the built `f5-query` binary with `--help-dsl` / `--help-examples` and
+//! Runs the built `f5ctl` binary with `--help-dsl` / `--help-examples` and
 //! asserts stdout matches the captured golden output for `query --help-*`.
 //! Self-contained: no external tool runs at test time. These help actions
 //! short-circuit before any expression / input is required.
@@ -15,18 +15,18 @@ fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
 
-/// Run `f5-query query <flag>`, asserting a clean exit 0, returning stdout.
+/// Run `f5ctl query <flag>`, asserting a clean exit 0, returning stdout.
 fn run_help(flag: &str) -> String {
-    let output = Command::new(env!("CARGO_BIN_EXE_f5-query"))
+    let output = Command::new(env!("CARGO_BIN_EXE_f5ctl"))
         .arg("query")
         .arg(flag)
         .output()
-        .expect("failed to spawn f5-query binary");
+        .expect("failed to spawn f5ctl binary");
     let code = output.status.code().unwrap_or(-1);
     assert_eq!(
         code,
         0,
-        "f5-query query {flag} exited {code}\nstderr: {}",
+        "f5ctl query {flag} exited {code}\nstderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()

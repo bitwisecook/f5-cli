@@ -1,7 +1,7 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 // SPDX-License-Identifier: MIT
 
-//! Verb handlers for the `f5-query` CLI.
+//! Verb handlers for the `f5ctl` CLI.
 //!
 //! The handlers here need only file I/O plus the `bigip-conf` parser.
 
