@@ -18,8 +18,9 @@ Use the [shell libraries](shell/README.md) in Bash, Fish and Zsh. Use
 ## Install
 
 Choose the tool and platform from the [f5-cli releases](https://github.com/bitwisecook/f5-cli/releases).
-Use the release asset for the command you need. The existing installer continues
-to install the umbrella command as `f5`.
+Use the release asset for the command you need. The installer installs `f5`,
+`f5q` and `f5ctl` together. The query engine and language APIs are maintained
+in [f5q-rs](https://github.com/bitwisecook/f5q-rs).
 
 ```sh
 f5 query '.ltm.pool[].name' bigip.conf
@@ -36,12 +37,10 @@ to apply a configuration change.
 ## Build from source
 
 Use Git with SHA-256 repository support and the Rust toolchain selected by
-`rust-toolchain.toml`. The sync script puts the tcl-lsp revision in
-`tcl-lsp.rev` in `.deps/`, with the BIG-IP repositories that tcl-lsp pins.
-A `NAME.rev` file here replaces the pin of tcl-lsp for the repository `NAME`.
-Every crate comes from that one set, so an update changes only the `.rev` files
-and `Cargo.lock`. Delete a `NAME.rev` when tcl-lsp pins the same or a newer
-commit.
+`rust-toolchain.toml`. The `.rev` files in this repository select Tcl and the
+BIG-IP libraries. The sync script uses one checkout for each library so the
+CLI and Tcl use the same Rust types. When changing a pin, update `Cargo.lock`
+and check the workspace with `cargo test --locked`.
 
 ```sh
 bash scripts/dev/sync-dependencies.sh

@@ -1259,14 +1259,16 @@ find_on_path() {
     return 1
 }
 
-# Match both the installer-owned name and the product's clap banner, so a
-# random executable named `f5` is never treated as ours.
+# Match the installed name and the product's embedded help text.
 looks_like_ours() {
     f="$1"
     [ -f "$f" ] && [ -x "$f" ] || return 1
     case "$(basename "$f")" in
-        "f5${INSTALL_SUFFIX}" | "f5${INSTALL_SUFFIX}.exe")
+        "f5${INSTALL_SUFFIX}" | "f5${INSTALL_SUFFIX}.exe" | \
+        "f5q${INSTALL_SUFFIX}" | "f5q${INSTALL_SUFFIX}.exe")
             LC_ALL=C grep -aq 'query F5 BIG-IP configs' "$f" ;;
+        "f5ctl${INSTALL_SUFFIX}" | "f5ctl${INSTALL_SUFFIX}.exe")
+            LC_ALL=C grep -aq 'Usage: f5ctl <command>' "$f" ;;
         *) return 1 ;;
     esac
 }
@@ -1448,7 +1450,7 @@ plan_overwrite_check() {
     # An in-place update must not trip the "unrelated file" prompt (which
     # aborts non-interactive upgrades).
     looks_like_ours "$dst" && return 0
-    warn "$dst already exists and is not a recognised f5-query binary"
+    warn "$dst already exists and is not a recognised F5 CLI binary"
     if ! ask_default_no "Overwrite $dst anyway? [y/N]"; then
         die "aborted: existing $dst is unrelated and overwrite declined.
 Re-run with F5Q_PREFIX=/other/dir, or remove $dst first."
@@ -1479,25 +1481,26 @@ write_target() {
 }
 
 install_f5() {
-    # Install the native `f5-query-<triple>` release binary as `f5`.
-    final_name="f5${INSTALL_SUFFIX}"
     ensure_tag
-    triple="$(host_triple)" || die "no native f5-query binary for \
-$(uname -sm 2>/dev/null) — this platform has no published build."
-    asset="f5-query-${triple}"
-    log "resolved f5 -> $asset (tag $RESOLVED_TAG)"
+    suite_triple="$(host_triple)" || die "No native F5 CLI binaries for $(uname -sm 2>/dev/null)."
+    case "$suite_triple" in
+        *-windows-msvc) suite_extension=.exe ;;
+        *) suite_extension= ;;
+    esac
 
-    tmpfile="$WORKDIR/$asset"
-    download "$(asset_url "$asset")" "$tmpfile"
-    # Verify against SHA256SUMS when the asset is listed (fatal on mismatch);
-    # otherwise install unverified with a warning.
-    if ensure_sums && awk -v a="$asset" '$2==a || $2=="*"a {f=1} END{exit !f}' "$SUMS_PATH" 2>/dev/null; then
-        verify_artefact "$asset" "$tmpfile"
-    else
-        warn "no checksum entry for $asset — installing unverified"
-    fi
-    write_target "$tmpfile" "$PREFIX/$final_name"
-    log "installed f5 -> $PREFIX/$final_name"
+    # Download and verify the full suite before replacing any installed command.
+    for suite_command in f5 f5q f5ctl; do
+        suite_asset="$suite_command-$suite_triple$suite_extension"
+        suite_download="$WORKDIR/$suite_asset"
+        download "$(asset_url "$suite_asset")" "$suite_download" || return 1
+        verify_artefact "$suite_asset" "$suite_download" || return 1
+    done
+    for suite_command in f5 f5q f5ctl; do
+        suite_asset="$suite_command-$suite_triple$suite_extension"
+        suite_destination="$PREFIX/$suite_command$INSTALL_SUFFIX$suite_extension"
+        write_target "$WORKDIR/$suite_asset" "$suite_destination" || return 1
+        log "installed $suite_command -> $suite_destination"
+    done
 }
 
 PATH_MARKER='# Added by f5q installer'
@@ -1659,7 +1662,13 @@ main() {
         need_root "write to ${PREFIX}" \
                   "pick a writable directory (e.g. F5Q_PREFIX=\$HOME/.local/bin)"
     fi
-    plan_overwrite_check "$PREFIX/f5${INSTALL_SUFFIX}"
+    case "$(host_triple)" in
+        *-windows-msvc) install_extension=.exe ;;
+        *) install_extension= ;;
+    esac
+    for install_command in f5 f5q f5ctl; do
+        plan_overwrite_check "$PREFIX/$install_command$INSTALL_SUFFIX$install_extension"
+    done
 
     # === PHASE 2.5: pre-flight — abort with consolidated root message ===
     require_root_or_die

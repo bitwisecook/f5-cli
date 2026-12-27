@@ -91,15 +91,17 @@ update_prefix="$(
 assert_eq "$update_prefix" "$test_root/path-old:1" "in-place update prefix"
 pass "existing installation updates in place"
 
-# The release binary installs as f5, verified against SHA256SUMS.
+# Each command installs its own release binary after the entire set verifies.
 release_root="$test_root/release"
-printf '#!/bin/sh\necho "f5-query 2.2.8"\n' > "$release_root/f5-query-x86_64-unknown-linux-gnu"
+for command in f5 f5q f5ctl; do
+    printf '#!/bin/sh\necho "%s 2.2.8"\n' "$command" > "$release_root/$command-x86_64-unknown-linux-gnu"
+done
 (
     cd "$release_root"
     if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum f5-query-x86_64-unknown-linux-gnu
+        sha256sum *-x86_64-unknown-linux-gnu
     else
-        shasum -a 256 f5-query-x86_64-unknown-linux-gnu
+        shasum -a 256 *-x86_64-unknown-linux-gnu
     fi > SHA256SUMS
 )
 install_prefix="$test_root/install"
@@ -120,15 +122,22 @@ if ! (
 ) >/dev/null 2>&1; then
     fail "f5 was not installed from the verified release"
 fi
-assert_eq "$("$install_prefix/f5")" "f5-query 2.2.8" "installed binary"
-pass "release binary installs as f5 after verification"
+for command in f5 f5q f5ctl; do
+    assert_eq "$("$install_prefix/$command")" "$command 2.2.8" "$command binary"
+done
+pass "each command installs its verified release binary"
 
 rm -f "$WORKDIR"/SHA256SUMS*
 if (
     PREFIX="$test_root/tampered"; INSTALL_SUFFIX=""; RESOLVED_TAG=v2.2.8
     host_triple() { printf 'x86_64-unknown-linux-gnu\n'; }
     have() { [ "$1" != cosign ] && command -v "$1" >/dev/null 2>&1; }
-    download() { printf 'tampered\n' > "$2"; }
+    download() {
+        case "${1##*/}" in
+            f5ctl-*) printf 'tampered\n' > "$2" ;;
+            *) cp "$release_root/${1##*/}" "$2" ;;
+        esac
+    }
     try_download() { cp "$release_root/${1##*/}" "$2"; }
     install_f5
 ) >/dev/null 2>&1; then
