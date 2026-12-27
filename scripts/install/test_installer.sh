@@ -94,7 +94,14 @@ pass "existing installation updates in place"
 # The release binary installs as f5, verified against SHA256SUMS.
 release_root="$test_root/release"
 printf '#!/bin/sh\necho "f5-query 2.2.8"\n' > "$release_root/f5-query-x86_64-unknown-linux-gnu"
-(cd "$release_root" && sha256sum f5-query-x86_64-unknown-linux-gnu > SHA256SUMS)
+(
+    cd "$release_root"
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum f5-query-x86_64-unknown-linux-gnu
+    else
+        shasum -a 256 f5-query-x86_64-unknown-linux-gnu
+    fi > SHA256SUMS
+)
 install_prefix="$test_root/install"
 if ! (
     PREFIX="$install_prefix"; INSTALL_SUFFIX=""; RESOLVED_TAG=v2.2.8
