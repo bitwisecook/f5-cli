@@ -99,9 +99,9 @@ done
 (
     cd "$release_root"
     if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum *-x86_64-unknown-linux-gnu
+        sha256sum -- *-x86_64-unknown-linux-gnu
     else
-        shasum -a 256 *-x86_64-unknown-linux-gnu
+        shasum -a 256 -- *-x86_64-unknown-linux-gnu
     fi > SHA256SUMS
 )
 install_prefix="$test_root/install"

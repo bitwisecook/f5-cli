@@ -28,6 +28,7 @@ missing_panics_doc = "allow"
 
 # The CLI pins Tcl and each BIG-IP dependency in its own .rev files.
 # Tcl and the CLI resolve the same checkouts through these shared paths.
+[workspace.dependencies]
 bigip-conf = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-rs/crates/bigip-conf" }
 bigip-conf-tree = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree" }
 bigip-object = { path = ".deps/tcl-lsp/rust/.deps/bigip-conf-tree-rs/crates/bigip-object" }
