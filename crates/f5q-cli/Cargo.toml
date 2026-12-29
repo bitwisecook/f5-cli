@@ -16,6 +16,14 @@ authors.workspace = true
 name = "f5-query"
 path = "src/main.rs"
 
+[[bin]]
+name = "f5"
+path = "src/bin/f5.rs"
+
+[[bin]]
+name = "f5q"
+path = "src/bin/f5q.rs"
+
 [dependencies]
 tcl-dialect = { workspace = true }
 clap = { version = "4", features = ["derive", "wrap_help"] }

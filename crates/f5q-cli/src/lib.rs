@@ -19,7 +19,7 @@ pub mod f5mku;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use clap::Parser;
+use clap::{CommandFactory, FromArgMatches, Parser};
 
 use crate::cli::{Cli, Command};
 
@@ -29,8 +29,39 @@ where
     I: IntoIterator<Item = T>,
     T: Into<OsString> + Clone,
 {
-    let cli = Cli::parse_from(args);
-    match run_on_generous_stack(cli.command) {
+    execute(Cli::parse_from(args).command)
+}
+
+/// Runs the umbrella command with the installed command name in help and version output.
+pub fn run_f5(args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    parse_named(Cli::command().name("f5").bin_name("f5"), args)
+}
+
+/// Runs the same dispatcher as `f5 query`, with the query verb selected already.
+pub fn run_f5q(args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    let mut args = args.into_iter();
+    let program = args.next().unwrap_or_else(|| OsString::from("f5q"));
+    let parameters: Vec<_> = args.collect();
+    let command = Cli::command().name("f5q").bin_name("f5q");
+    if matches!(parameters.as_slice(), [flag] if flag == "--version" || flag == "-V") {
+        return parse_named(command, std::iter::once(program).chain(parameters));
+    }
+    let command =
+        command.mut_subcommand("query", |query| query.bin_name("f5q").display_name("f5q"));
+    let args = [program, OsString::from("query")]
+        .into_iter()
+        .chain(parameters);
+    parse_named(command, args)
+}
+
+fn parse_named(command: clap::Command, args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    let matches = command.get_matches_from(args);
+    let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
+    execute(cli.command)
+}
+
+fn execute(command: Command) -> ExitCode {
+    match run_on_generous_stack(command) {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             tcl_cli_support::chrome::eprint_error(format!("{err:#}"));
